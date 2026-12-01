@@ -1,6 +1,6 @@
 /* Controversy and profits: TMDB budget and revenue where both are known. */
 (() => {
-  const { movies, genreColor, controversySeries, profitByRating, profitByGenre } = window.ReelData;
+  const { movies, genreColor, controversySeries, profitByRating, profitByGenre, controversyScore } = window.ReelData;
   const $ = id => document.getElementById(id);
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const genres = [...new Set(movies.flatMap(m => m.genres))].sort();
@@ -32,7 +32,12 @@
 
   function lineChart(seriesList, mode, aria) {
     const w = 560, h = 210, left = 54, right = 14, top = 14, bottom = 34;
-    const packed = seriesList.map(s => ({ ...s, rows: controversySeries(movies, { mode, genre: s.genre }) }));
+    const valueX = v => mode === 'profitsVsControversy' ? controversyScore(v) : v;
+    const valueY = v => mode === 'controversyVsBudget' ? controversyScore(v) : v;
+    const packed = seriesList.map(s => ({
+      ...s,
+      rows: controversySeries(movies, { mode, genre: s.genre }).map(row => ({ ...row, x: valueX(row.x), y: valueY(row.y) }))
+    }));
     const xs = packed.flatMap(s => s.rows.map(r => r.x));
     const ys = packed.flatMap(s => s.rows.map(r => r.y));
     if (!xs.length) return '<p class="empty">No films with both a budget and revenue match these filters.</p>';
@@ -63,17 +68,18 @@
     const allOn = seriesList.some(s => s.key === 'all');
     const points = movies.filter(m => Number.isFinite(m.budget) && Number.isFinite(m.variance));
     if (!points.length) return '<p class="empty">No films with both a budget and revenue match these filters.</p>';
-    const xs = points.map(m => m.budget), ys = points.map(m => m.variance);
+    const score = m => controversyScore(m.variance);
+    const xs = points.map(m => m.budget), ys = points.map(score);
     const xPad = (Math.max(...xs) - Math.min(...xs)) * 0.06 || 1;
     const xMin = Math.min(...xs) - xPad, xMax = Math.max(...xs) + xPad;
-    const yMin = 0, yMax = Math.max(...ys) * 1.08;
+    const yMin = Math.min(0, ...ys), yMax = Math.max(...ys) * 1.08;
     const x = v => left + (v - xMin) / (xMax - xMin) * (w - left - right);
     const y = v => h - bottom - (v - yMin) / (yMax - yMin || 1) * (h - bottom - top);
-    const yTicks = [yMin, yMax / 2, yMax];
+    const yTicks = [yMin, (yMin + yMax) / 2, yMax];
     const xTicks = [xMin, (xMin + xMax) / 2, xMax];
     const grid = yTicks.map(v => `<line x1="${left}" x2="${w - right}" y1="${y(v)}" y2="${y(v)}" class="grid-line"/><text x="${left - 8}" y="${y(v) + 3}" text-anchor="end">${v.toFixed(2)}</text>`).join('');
     const axis = xTicks.map(v => `<text x="${x(v)}" y="${h - 10}" text-anchor="middle">${money(v)}</text>`).join('');
-    const info = m => `${m.title} (${m.year}) · budget ${money(m.budget)} · Controversy ${m.variance.toFixed(2)} · ${m.genres.join(', ')}`;
+    const info = m => `${m.title} (${m.year}) · budget ${money(m.budget)} · Controversy ${score(m).toFixed(2)} · ${m.genres.join(', ')}`;
     const dim = [], base = [], hot = [];
     points.forEach(m => {
       const genre = selected.find(g => m.genres.includes(g));
@@ -81,12 +87,12 @@
       else if (!selected.length || allOn) base.push(m);
       else dim.push(m);
     });
-    const dimDots = dim.map(m => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(m.variance).toFixed(1)}" r="3.4" fill="transparent" stroke="#b7c0b2" stroke-width="1.3" stroke-opacity=".8"><title>${esc(info(m))}</title></circle>`).join('');
+    const dimDots = dim.map(m => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(score(m)).toFixed(1)}" r="3.4" fill="transparent" stroke="#b7c0b2" stroke-width="1.3" stroke-opacity=".8"><title>${esc(info(m))}</title></circle>`).join('');
     // Points are unfilled rings. The transparent fill keeps the whole circle hoverable for its tooltip.
     // With All on, every film keeps its own genre color; extra genre chips fade the rest back.
     const baseOpacity = selected.length ? '.45' : '.9';
-    const baseDots = base.map(m => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(m.variance).toFixed(1)}" r="${selected.length ? 3.4 : 4.5}" fill="transparent" stroke="${genreColor(m.genres[0])}" stroke-width="1.5" stroke-opacity="${baseOpacity}"><title>${esc(info(m))}</title></circle>`).join('');
-    const hotDots = hot.map(({ m, color }) => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(m.variance).toFixed(1)}" r="5.4" fill="transparent" stroke="${color}" stroke-width="2"><title>${esc(info(m))}</title></circle>`).join('');
+    const baseDots = base.map(m => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(score(m)).toFixed(1)}" r="${selected.length ? 3.4 : 4.5}" fill="transparent" stroke="${genreColor(m.genres[0])}" stroke-width="1.5" stroke-opacity="${baseOpacity}"><title>${esc(info(m))}</title></circle>`).join('');
+    const hotDots = hot.map(({ m, color }) => `<circle cx="${x(m.budget).toFixed(1)}" cy="${y(score(m)).toFixed(1)}" r="5.4" fill="transparent" stroke="${color}" stroke-width="2"><title>${esc(info(m))}</title></circle>`).join('');
     let trends = '';
     const trendNotes = [];
     if (showTrends) {
@@ -95,11 +101,11 @@
         films: s.genre ? points.filter(m => m.genres.includes(s.genre)) : points
       }));
       groups.forEach(({ s, films }) => {
-        const fit = linearFit(films.map(m => [m.budget, m.variance]));
+        const fit = linearFit(films.map(m => [m.budget, score(m)]));
         if (!fit) { trendNotes.push(`${s.label}: too few films`); return; }
         const x0 = Math.min(...films.map(m => m.budget)), x1 = Math.max(...films.map(m => m.budget));
         const dir = fit.slope >= 0 ? 'rising' : 'falling';
-        trends += `<line x1="${x(x0).toFixed(1)}" y1="${y(fit.intercept + fit.slope * x0).toFixed(1)}" x2="${x(x1).toFixed(1)}" y2="${y(fit.intercept + fit.slope * x1).toFixed(1)}" stroke="${s.color}" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" clip-path="url(#scatter-clip)"><title>${esc(s.label)} trend · ${dir} · ${(fit.slope * 1e7).toFixed(2)} stars² per $10M · ${films.length} films</title></line>`;
+        trends += `<line x1="${x(x0).toFixed(1)}" y1="${y(fit.intercept + fit.slope * x0).toFixed(1)}" x2="${x(x1).toFixed(1)}" y2="${y(fit.intercept + fit.slope * x1).toFixed(1)}" stroke="${s.color}" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" clip-path="url(#scatter-clip)"><title>${esc(s.label)} trend · ${dir} · ${(fit.slope * 1e7).toFixed(2)} points per $10M · ${films.length} films</title></line>`;
       });
     }
     const clip = `<defs><clipPath id="scatter-clip"><rect x="${left}" y="${top}" width="${w - left - right}" height="${h - top - bottom}"/></clipPath></defs>`;
