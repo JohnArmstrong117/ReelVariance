@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries } = require('../data.js');
+const { createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries, controversyScore } = require('../data.js');
 
 const inline = createReelData({
   meta: { ratingCountMin: 2 },
@@ -33,6 +33,13 @@ test('sample variance matches the existing pandas ddof=1 convention', () => {
   assert.deepEqual(summarize([1, 0, 0, 0, 0, 0, 0, 0, 0, 1]), { count: 2, mean: 2.75, variance: 10.125 });
   assert.equal(summarize([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]).variance, null);
   assert.deepEqual(summarize(Array(10).fill(0)), { count: 0, mean: null, variance: null });
+});
+
+test('controversy score spreads typical variance across a 0-5 display scale', () => {
+  assert.equal(controversyScore(0.5), 0);
+  assert.equal(controversyScore(1), 2.5);
+  assert.equal(controversyScore(1.5), 5);
+  assert.equal(controversyScore(null), null);
 });
 
 test('combined filters and sorting retain only matching movies without mutating input', () => {

@@ -7,6 +7,11 @@
     const variance = count > 1 ? bins.reduce((sum, n, i) => sum + n * ((i + 1) / 2 - mean) ** 2, 0) / (count - 1) : null;
     return { count, mean, variance };
   }
+  // Display scale: variance 0.5 reads as 0 and 1.5 reads as 5. Stored variance is unchanged.
+  function controversyScore(variance) {
+    if (variance == null) return null;
+    return (variance - 0.5) * 5;
+  }
   function filterMovies(items, { search = '', genre = 'all', minimum = 0, sort = 'variance' } = {}) {
     return items.filter(m => m.title.toLowerCase().includes(search.trim().toLowerCase()) && (genre === 'all' || m.genres.includes(genre)) && m.count >= minimum)
       .sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity) || a.id - b.id);
@@ -199,11 +204,12 @@
       reviewWords,
       controversySeries,
       profitByRating,
-      profitByGenre
+      profitByGenre,
+      controversyScore
     };
   }
   const api = createReelData(root.REEL_CATALOG);
-  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries };
+  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries, controversyScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.ReelData = api;
 })(typeof window === 'undefined' ? globalThis : window);

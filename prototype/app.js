@@ -1,6 +1,6 @@
 /* Catalog-backed film browser. catalog.js must load before this file. */
 (() => {
-  const { movies, filterMovies, meta } = window.ReelData;
+  const { movies, filterMovies, meta, controversyScore } = window.ReelData;
   const $ = id => document.getElementById(id);
   const LIST_CAP = 150;
   const state = { selected: null, comparison: [null, null], search: '', genre: 'all', minimum: 1000, sort: 'variance' };
@@ -30,7 +30,7 @@
   function moviePanel(movie) {
     const checked = state.comparison.includes(movie.id);
     const year = movie.year == null ? 'Year unknown' : movie.year;
-    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(movie.variance)}<small> stars²</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}<button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
+    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}<button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
   }
   function bindComparisonButtons(container) {
     container.querySelectorAll('.compare-toggle').forEach(button => button.addEventListener('click', () => toggleComparison(Number(button.dataset.id))));
@@ -55,13 +55,13 @@
     const visible = items.slice(0, LIST_CAP);
     $('result-count').textContent = items.length > visible.length ? `Showing ${visible.length} of ${items.length} films` : `${items.length} of ${movies.length} films`;
     $('minimum-value').value = number(state.minimum);
-    $('film-list').innerHTML = visible.length ? visible.map(m => `<div class="film-row ${m.id === state.selected ? 'selected' : ''}">${posterImage(m, 'swatch poster-thumb', '')}<button class="film-select" data-id="${m.id}" aria-pressed="${m.id === state.selected}"><strong>${escape(m.title)}</strong><small>${m.year || '—'} · ${escape(m.genres[0] || 'Unlisted')} · ${number(m.count)} ratings</small></button><div class="film-stat">${metric(m.variance)}<small>CONTROVERSY SCORE</small></div></div>`).join('') : '<div class="empty">No films match your lens. Try another title, lower the minimum ratings, or use Reset.</div>';
+    $('film-list').innerHTML = visible.length ? visible.map(m => `<div class="film-row ${m.id === state.selected ? 'selected' : ''}">${posterImage(m, 'swatch poster-thumb', '')}<button class="film-select" data-id="${m.id}" aria-pressed="${m.id === state.selected}"><strong>${escape(m.title)}</strong><small>${m.year || '—'} · ${escape(m.genres[0] || 'Unlisted')} · ${number(m.count)} ratings</small></button><div class="film-stat">${metric(controversyScore(m.variance))}<small>CONTROVERSY SCORE</small></div></div>`).join('') : '<div class="empty">No films match your lens. Try another title, lower the minimum ratings, or use Reset.</div>';
     $('film-list').querySelectorAll('.film-select').forEach(button => button.addEventListener('click', () => selectMovie(Number(button.dataset.id))));
     renderDetail();
   }
   function comparisonCard(movie, index) {
     if (!movie) return `<article class="compare-card compare-placeholder"><span class="comparison-letter">FILM ${index ? 'B' : 'A'}</span><h3>Choose a film above</h3></article>`;
-    return `<article class="compare-card"><div class="compare-film-header">${posterImage(movie, 'compare-poster', `${movie.title} theatrical poster`)}<div><p class="eyebrow">FILM ${index ? 'B' : 'A'}</p><h3>${escape(movie.title)}</h3><p class="metadata">${movie.year || '—'} · ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</p><button class="text-button compare-remove" data-slot="${index}" aria-label="Remove ${escape(movie.title)} from comparison">Remove film</button></div></div><div class="compare-metrics"><div><span>Controversy Score</span><strong>${metric(movie.variance)}<small> stars²</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</article>`;
+    return `<article class="compare-card"><div class="compare-film-header">${posterImage(movie, 'compare-poster', `${movie.title} theatrical poster`)}<div><p class="eyebrow">FILM ${index ? 'B' : 'A'}</p><h3>${escape(movie.title)}</h3><p class="metadata">${movie.year || '—'} · ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</p><button class="text-button compare-remove" data-slot="${index}" aria-label="Remove ${escape(movie.title)} from comparison">Remove film</button></div></div><div class="compare-metrics"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</article>`;
   }
   const comparisonPickers = ['compare-left', 'compare-right'];
   function renderComparisonPicker(id, index) {
@@ -125,8 +125,7 @@
     document.body.classList.toggle('compare-active', view === 'compare');
     document.body.classList.toggle('language-active', view === 'language');
     document.body.classList.toggle('controversy-active', view === 'controversy');
-    document.body.classList.toggle('bias-active', view === 'bias');
-    ['overview', 'explore', 'compare', 'language', 'controversy', 'bias', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
+    ['overview', 'explore', 'compare', 'language', 'controversy', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
     document.querySelector('.compare-tray').hidden = view !== 'explore';
     document.querySelectorAll('[data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view); button.setAttribute('aria-pressed', String(button.dataset.view === view)); });
     if (view === 'compare') renderComparison();
