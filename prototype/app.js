@@ -165,5 +165,5 @@
     if (coverage) coverage.textContent = `${movieCount} films with at least ${minimum} MovieLens ratings. Rating submissions in this catalog run from ${meta.ratingYearMin} through ${meta.ratingYearMax}. ${finance} films have both a TMDB budget and revenue. Review words cover ${imdbReviews} IMDb reviews across ${imdbMovies} linked films.`;
   }
   renderSourceNotes();
-  renderExplore(); renderComparison(); showView('overview');
+  renderExplore(); renderComparison(); showView('about');
 })();

@@ -7,8 +7,9 @@
 /* Prototype 1.0: posters and coordinated genre / time views. */
 .navigation-row { display: flex; align-items: center; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
 .navigation-row .view-tabs { border: 0; margin: 0; flex: 1; }
-.help-button { flex-shrink: 0; border: 0; background: none; padding: 12px 0; color: var(--muted); font-size: 11px; }
-.help-button.active { color: var(--green); text-decoration: underline; text-underline-offset: 5px; }
+.help-button { flex-shrink: 0; margin-block: 6px; border: 1px solid var(--green); background: var(--mint); padding: 12px; color: var(--green); font-size: 11px; font-weight: 600; }
+.help-button.active { background: var(--green); color: #fff; }
+.help-button.active .help-return { display: none; }
 
 
 
