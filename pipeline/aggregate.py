@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from datetime import datetime, timezone
@@ -188,6 +189,27 @@ def language_triples(review_iter_factory, imdb_to_movie: dict[str, int], stopwor
         if triples:
             movies[str(mid)] = triples
     return words, movies, reviews_used
+
+
+def review_sentiment(reviews, imdb_to_movie: dict[str, int]) -> dict[int, dict]:
+    """Mean full-text review sentiment for each linked movie.
+
+    Each review may carry ``review_sentiment_score`` in [-1, 1] (DistilBERT
+    SST-2 on the full review text, from NLP_Analysis.ipynb). Reviews without a
+    valid score are skipped. Returns {movie_id: {"reviews": n, "mean": m}}.
+    """
+    totals: dict[int, list] = {}
+    for review in reviews:
+        mid = imdb_to_movie.get(review.get("movie_id"))
+        score = review.get("review_sentiment_score")
+        if mid is None or isinstance(score, bool) or not isinstance(score, (int, float)):
+            continue
+        if not math.isfinite(score) or not -1 <= score <= 1:
+            continue
+        entry = totals.setdefault(mid, [0.0, 0])
+        entry[0] += score
+        entry[1] += 1
+    return {mid: {"reviews": n, "mean": round(total / n, 3)} for mid, (total, n) in totals.items()}
 
 
 def prune_language(words, language_movies, movie_genres, per_slice=30):

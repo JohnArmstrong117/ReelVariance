@@ -7,6 +7,11 @@
     const variance = count > 1 ? bins.reduce((sum, n, i) => sum + n * ((i + 1) / 2 - mean) ** 2, 0) / (count - 1) : null;
     return { count, mean, variance };
   }
+  // Display scale: variance 0.5 reads as 0 and 1.5 reads as 5. Stored variance is unchanged.
+  function controversyScore(variance) {
+    if (variance == null) return null;
+    return (variance - 0.5) * 5;
+  }
   function filterMovies(items, { search = '', genre = 'all', minimum = 0, sort = 'variance' } = {}) {
     return items.filter(m => m.title.toLowerCase().includes(search.trim().toLowerCase()) && (genre === 'all' || m.genres.includes(genre)) && m.count >= minimum)
       .sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity) || a.id - b.id);
@@ -53,6 +58,16 @@
         if (row.variance !== null) group.variances.push(row.variance);
       }));
       return { genre, rows: [...groups.values()].sort((a, b) => a.year - b.year).map(row => ({ year: row.year, count: row.count, films: row.variances.length, variance: row.variances.length ? row.variances.reduce((a, b) => a + b, 0) / row.variances.length : null })) };
+    });
+  }
+  // Mean IMDb review sentiment per genre (-1 to +1). A film counts once: its reviews are averaged
+  // in the pipeline, then films are averaged with equal weight, as in genreSummary.
+  // Films with fewer than minReviews scored reviews are left out.
+  function genreSentiment(items, { minReviews = 20 } = {}) {
+    const scored = items.filter(m => m.sentiment && m.sentiment.reviews >= minReviews && Number.isFinite(m.sentiment.mean));
+    return [...new Set(scored.flatMap(m => m.genres))].sort().map(genre => {
+      const films = scored.filter(m => m.genres.includes(genre));
+      return { genre, films: films.length, sentiment: films.reduce((sum, m) => sum + m.sentiment.mean, 0) / films.length };
     });
   }
   const GENRE_COLORS = ['#5e8170', '#b17e49', '#60859b', '#aa7287', '#8d70a5', '#418b85', '#918344', '#c47a62', '#6d7e4e', '#7a5c4a', '#4f6f8f', '#a35d6a', '#8a6a4f', '#5c7a6e', '#9a6b8a', '#6b6e3a', '#b08968', '#4e6b78', '#7d5f78'];
@@ -194,16 +209,18 @@
       timeSummary,
       violinDensity,
       genreTimeSeries,
+      genreSentiment,
       genreColor,
       sentimentColor,
       reviewWords,
       controversySeries,
       profitByRating,
-      profitByGenre
+      profitByGenre,
+      controversyScore
     };
   }
   const api = createReelData(root.REEL_CATALOG);
-  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries };
+  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries, genreSentiment, controversyScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.ReelData = api;
 })(typeof window === 'undefined' ? globalThis : window);

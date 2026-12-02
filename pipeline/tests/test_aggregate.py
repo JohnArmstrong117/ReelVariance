@@ -10,6 +10,7 @@ from pipeline.aggregate import (
     parse_genres,
     prune_language,
     rating_to_bin,
+    review_sentiment,
     tokenize,
 )
 
@@ -66,6 +67,17 @@ class AggregateTests(unittest.TestCase):
         self.assertEqual(words, ["masterpiece"])
         self.assertEqual(movies, {"1": [[0, 5.0, 2]]})
         self.assertEqual(used, 1)
+
+    def test_review_sentiment_averages_valid_scores_for_linked_films(self):
+        reviews = [
+            {"movie_id": "tt0114709", "review_sentiment_score": 0.9},
+            {"movie_id": "tt0114709", "review_sentiment_score": -0.5},
+            {"movie_id": "tt0114709"},                                   # not scored
+            {"movie_id": "tt0114709", "review_sentiment_score": 3.0},    # out of range
+            {"movie_id": "tt0114709", "review_sentiment_score": True},   # not a number
+            {"movie_id": "tt0000001", "review_sentiment_score": 0.8},    # not linked
+        ]
+        self.assertEqual(review_sentiment(reviews, {"tt0114709": 1}), {1: {"reviews": 2, "mean": 0.2}})
 
     def test_prune_keeps_only_words_that_can_reach_the_cloud(self):
         words, movies = prune_language(
