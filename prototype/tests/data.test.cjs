@@ -126,6 +126,24 @@ test('review words follow star ratings and count a multi-genre film once', () =>
   assert.ok(Math.abs(all.find(row => row.word === 'hilarious').meanStars - 3.8) < 1e-9);
 });
 
+test('genre sentiment weights films equally and skips thinly reviewed films', () => {
+  const scored = createReelData({
+    movies: [
+      { id: 1, title: 'Grim', year: 2000, genres: ['Drama'], bins: [0, 10, 0, 0, 0, 0, 0, 0, 0, 0], timeline: [], sentiment: { reviews: 500, mean: -0.4 } },
+      { id: 2, title: 'Warm', year: 2000, genres: ['Drama', 'Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [], sentiment: { reviews: 20, mean: 0.8 } },
+      { id: 3, title: 'Thin', year: 2000, genres: ['Drama'], bins: [0, 0, 0, 0, 10, 0, 0, 0, 0, 0], timeline: [], sentiment: { reviews: 3, mean: 0.9 } },
+      { id: 4, title: 'Unlinked', year: 2000, genres: ['Horror'], bins: [0, 0, 0, 0, 10, 0, 0, 0, 0, 0], timeline: [], sentiment: null }
+    ],
+    language: { words: [], movies: {} }
+  });
+  const rows = scored.genreSentiment(scored.movies, { minReviews: 20 });
+  assert.deepEqual(rows.map(row => row.genre), ['Comedy', 'Drama']);
+  const drama = rows.find(row => row.genre === 'Drama');
+  // Equal film weight despite 500 vs 20 reviews: (-0.4 + 0.8) / 2
+  assert.equal(drama.films, 2);
+  assert.ok(Math.abs(drama.sentiment - 0.2) < 1e-9);
+});
+
 test('IMAX is not treated as a genre', () => {
   const tagged = createReelData({
     movies: [{ id: 9, title: 'Tagged', year: 2010, genres: ['Action', 'IMAX'], bins: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], timeline: [], budget: null, revenue: null, poster: null }],
@@ -178,4 +196,8 @@ test('catalog invariants hold for the generated MovieLens file', () => {
   assert.ok(horror.length > 0);
   const onlyHalfStars = Object.values(catalog.language.movies).every(triples => triples.every(([, stars]) => stars >= 0.5 && stars <= 5 && Number.isInteger(stars * 2)));
   assert.ok(onlyHalfStars, 'review ratings should be half-star values from 0.5 to 5');
+  const withSentiment = catalog.movies.filter(movie => movie.sentiment);
+  assert.ok(withSentiment.length > 0, 'regenerate catalog.js so films carry review sentiment');
+  assert.equal(catalog.meta.sentimentMovies, withSentiment.length);
+  assert.ok(withSentiment.every(movie => movie.sentiment.reviews > 0 && movie.sentiment.mean >= -1 && movie.sentiment.mean <= 1));
 });

@@ -1,11 +1,11 @@
-/* Four coordinated Overview charts, driven by the precomputed catalog. */
+/* Five coordinated Overview charts, driven by the precomputed catalog. */
 (() => {
-  const { movies, genreSummary, genreTimeSeries, violinDensity, genreColor, controversyScore, meta } = window.ReelData;
+  const { movies, genreSummary, genreTimeSeries, violinDensity, genreColor, controversyScore, genreSentiment, meta } = window.ReelData;
   const $ = id => document.getElementById(id);
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => n === null || Number.isNaN(n) ? '—' : n.toFixed(2);
   const color = genreColor;
-  const CHART_ROOTS = ['genre-variances', 'genre-means', 'genre-violins', 'genre-trends'];
+  const CHART_ROOTS = ['genre-variances', 'genre-means', 'genre-violins', 'genre-trends', 'genre-sentiment'];
   // Display scores for genre averages sit near 1–3. The axis stays 0–5 unless a time point goes higher.
   const SCORE_MAX = 5;
   const SCORE_TICKS = [0, 1, 2, 3, 4, 5];
@@ -23,13 +23,15 @@
 
   const tickLabel = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
   // max sets the full-width value; ticks are labelled and, with guides, drawn as faint marks.
-  function bars(rows, key, { max = 5, ticks = [0, 1, 2, 3, 4, 5], guides = false } = {}) {
+  // reference = { value, label } draws a solid comparison line, such as the all-films average.
+  function bars(rows, key, { max = 5, ticks = [0, 1, 2, 3, 4, 5], guides = false, reference = null } = {}) {
     const position = n => `--p:${n / max * 100}`;
-    const guideMarks = guides ? `<div class="bar-guides" aria-hidden="true">${ticks.map(n => `<i style="${position(n)}"></i>`).join('')}</div>` : '';
+    const referenceMark = reference ? `<i class="bar-reference" style="${position(reference.value)}"></i><span class="bar-reference-label" style="${position(reference.value)}">${esc(reference.label)}</span>` : '';
+    const guideMarks = guides || reference ? `<div class="bar-guides" aria-hidden="true">${guides ? ticks.map(n => `<i style="${position(n)}"></i>`).join('') : ''}${referenceMark}</div>` : '';
     const axis = guides
       ? `<div class="bar-axis has-ticks" aria-hidden="true">${ticks.map(n => `<span style="${position(n)}">${tickLabel(n)}</span>`).join('')}</div>`
       : `<div class="bar-axis">${ticks.map(n => `<span>${tickLabel(n)}</span>`).join('')}</div>`;
-    return `<div class="genre-bars"><div class="bar-rows">${guideMarks}${rows.map(row => `<button class="genre-bar ${selectedGenre === row.genre ? 'chosen' : ''} ${muted(row.genre) ? 'is-muted' : ''}" data-genre="${row.genre}" aria-pressed="${selectedGenre === row.genre}" style="--genre-color:${color(row.genre)}"><span>${row.genre}<small>${row.films} films</small></span><span class="bar-track"><i style="width:${Math.max(0, Math.min(100, row[key] / max * 100))}%"></i></span><strong>${fmt(row[key])}</strong></button>`).join('')}</div>${axis}</div>`;
+    return `<div class="genre-bars"><div class="bar-rows${reference ? ' has-reference' : ''}">${guideMarks}${rows.map(row => `<button class="genre-bar ${selectedGenre === row.genre ? 'chosen' : ''} ${muted(row.genre) ? 'is-muted' : ''}" data-genre="${row.genre}" aria-pressed="${selectedGenre === row.genre}" style="--genre-color:${color(row.genre)}"><span>${row.genre}<small>${row.films} films</small></span><span class="bar-track"><i style="width:${Math.max(0, Math.min(100, row[key] / max * 100))}%"></i></span><strong>${fmt(row[key])}</strong></button>`).join('')}</div>${axis}</div>`;
   }
 
   const VIOLINS_PER_ROW = 5;
@@ -85,6 +87,19 @@
     return `<svg class="overview-svg" viewBox="0 0 ${w} ${h}" role="group" aria-label="Controversy Score by genre over MovieLens rating submission periods">${grid}${yearTicks}${lines}</svg><div class="genre-legend">${series.map(s => `<button data-genre="${s.genre}" aria-pressed="${selectedGenre === s.genre}" class="${muted(s.genre) ? 'is-muted' : ''}"><i style="background:${color(s.genre)}"></i>${s.genre}</button>`).join('')}</div>`;
   }
 
+  // Chart 05: average IMDb review sentiment per genre. Each film counts once (its reviews are averaged first).
+  const SENTIMENT_MIN_REVIEWS = 20;
+  // Axis is fixed from every genre so bars do not rescale when filters change.
+  const allSentiment = genreSentiment(movies, { minReviews: SENTIMENT_MIN_REVIEWS }).map(row => row.sentiment);
+  const SENTIMENT_MAX = Math.max(.2, Math.ceil(Math.max(0, ...allSentiment) * 5) / 5);
+  const SENTIMENT_TICKS = Array.from({ length: Math.round(SENTIMENT_MAX / .2) + 1 }, (_, i) => Number((i * .2).toFixed(1)));
+
+  function sentimentNote(row, baseline) {
+    if (!row || baseline === null) return '';
+    const diff = row.sentiment - baseline;
+    return ` · review sentiment ${fmt(row.sentiment)} (${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} vs all selected films)`;
+  }
+
   function syncGenreButtons() {
     $('overview-genre-buttons').querySelectorAll('[data-genre]').forEach(button => {
       const on = selectedGenres.has(button.dataset.genre);
@@ -131,10 +146,21 @@
     $('genre-variances').innerHTML = bars(rows, 'score', { max: SCORE_MAX, ticks: SCORE_TICKS, guides: true });
     $('genre-violins').innerHTML = violins(rows);
     $('genre-trends').innerHTML = trends(series, width);
+    // Baseline: every film in the selected genres that passes the minimum-ratings filter, counted once
+    // even when it belongs to several selected genres.
+    const scoredFilms = eligible.filter(m => m.sentiment && m.sentiment.reviews >= SENTIMENT_MIN_REVIEWS && m.genres.some(genre => selectedGenres.has(genre)));
+    const allFilmsSentiment = scoredFilms.length ? scoredFilms.reduce((sum, m) => sum + m.sentiment.mean, 0) / scoredFilms.length : null;
+    const sentimentRows = genreSentiment(eligible, { minReviews: SENTIMENT_MIN_REVIEWS })
+      .filter(row => selectedGenres.has(row.genre))
+      .sort((a, b) => b.sentiment - a.sentiment || a.genre.localeCompare(b.genre));
+    $('genre-sentiment').innerHTML = sentimentRows.length
+      ? bars(sentimentRows, 'sentiment', { max: SENTIMENT_MAX, ticks: SENTIMENT_TICKS, guides: true,
+        reference: allFilmsSentiment === null ? null : { value: allFilmsSentiment, label: `All selected films ${fmt(allFilmsSentiment)}` } })
+      : '<p class="empty">No films with IMDb reviews in the selected genres.</p>';
     const row = rows.find(r => r.genre === selectedGenre);
     $('genre-insight').textContent = row
-      ? `${row.genre} · ${row.films} films · average ${fmt(row.mean)} / 5 · Controversy Score ${fmt(row.score)} · highlighted across all charts.`
-      : 'Select a genre in any chart to compare its Controversy Score, distribution, history, and average.';
+      ? `${row.genre} · ${row.films} films · average ${fmt(row.mean)} / 5 · Controversy Score ${fmt(row.score)}${sentimentNote(sentimentRows.find(r => r.genre === row.genre), allFilmsSentiment)} · highlighted across all charts.`
+      : 'Select a genre in any chart to compare its Controversy Score, distribution, history, average, and review sentiment.';
     CHART_ROOTS.forEach(id => bindHighlight($(id)));
   }
 

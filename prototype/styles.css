@@ -210,6 +210,10 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .genre-mark { cursor: pointer; }
 .is-muted { opacity: .25; }
 .genre-mark:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.overview-grid .chart-card-wide { grid-column: 1 / -1; }
+.bar-rows.has-reference { padding-top: 18px; }
+.bar-guides .bar-reference { top: 16px; border-left: 2px solid #203a32; z-index: 2; }
+.bar-reference-label { position: absolute; top: 0; left: calc(var(--p) * 1%); transform: translateX(-50%); font-size: 10px; font-weight: 700; color: #203a32; white-space: nowrap; background: white; padding: 0 4px; }
 .genre-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; }
 .genre-legend button { display: flex; align-items: center; gap: 4px; border: 0; padding: 2px 0; background: none; font-size: 11px; }
 .genre-legend button[aria-pressed=true] { text-decoration: underline; text-underline-offset: 3px; }

@@ -8,7 +8,7 @@ Open the link `https://johnarmstrong117.github.io/ReelVariance/` in a browser, a
 
 ## Views
 
-- **Overview:** four coordinated genre charts: Controversy Score by genre, Controversy Score over time, rating-distribution violins, and average film rating. Shared controls set the minimum lifetime rating count and time grouping. Selecting a genre highlights it in all four charts. Exact values and methods are expandable.
+- **Overview:** five coordinated charts: Controversy Score by genre, Controversy Score over time, rating-distribution violins, average film rating, and a per-film scatter of average MovieLens rating against average IMDb review sentiment. Shared controls set the genres, minimum lifetime rating count, and time grouping. Selecting a genre highlights it in all five charts. Exact values and methods are expandable.
 - **Language of reviews:** synthetic review-word cloud and horizontal frequency bars, filtered by genre and star rating. Stopwords are excluded. Demo language only.
 - **Controversy and profits:** four demo finance charts linking Controversy Score, budget, ratings, and genre profits. Shared All / genre chip overlays. Synthetic budgets and profits only.
 - **Reviewer bias:** placeholder view reserved for future rater-pattern analysis.
@@ -26,7 +26,7 @@ The layout adapts to desktop and mobile. Overview uses a compact 2-by-2 chart gr
 | `styles.css` | Colors, typography, layout, responsive rules, and focus styles. |
 | `data.js` | Synthetic fixtures, summary statistics, filtering, genre aggregation, violin densities, and simulated time partitions. Exposes `window.ReelData` in the browser and CommonJS exports for tests. |
 | `app.js` | Film browser, selected-film details, percentage histograms, navigation, and shared comparison slots. |
-| `charts.js` | The four Overview charts and coordinated genre selection. |
+| `charts.js` | The five Overview charts and coordinated genre selection. |
 | `language.js` | Language of Reviews filters, word cloud, and frequency bars. |
 | `controversy.js` | Controversy and Profits finance charts with All / genre overlays. |
 | `tests/data.test.cjs` | Tests covering statistics, filtering, language words, and finance helpers. |
@@ -46,7 +46,7 @@ The layout adapts to desktop and mobile. Overview uses a compact 2-by-2 chart gr
 - Genre time curves average within-film variances for each period, using only films with at least two ratings in that period. The contributing films can change over time. Calendar periods may be partial.
 - Comparison histograms share the 0.5-5 star axis and 0-100% scale. Counts are shown separately because sample sizes differ.
 
-A minimum-count filter is not a statistical confidence guarantee. High variance does not by itself establish two opposing camps. Historical rating cohorts do not show that the same people changed their minds. There is no sentiment analysis, review-theme analysis, or recommendation system yet.
+A minimum-count filter is not a statistical confidence guarantee. High variance does not by itself establish two opposing camps. Historical rating cohorts do not show that the same people changed their minds. Review sentiment (Overview chart 05) is the mean `review_sentiment_score` of a film's IMDb reviews: DistilBERT SST-2 run on the full review text in `NLP_Analysis.ipynb`, from -1 (negative) to +1 (positive). Reviews longer than 512 tokens are scored on their first 128 and last 382 tokens. Only films with at least 20 scored reviews are plotted. There is no review-theme analysis or recommendation system yet.
 
 ## Integrating real data
 

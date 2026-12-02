@@ -19,6 +19,7 @@ from pipeline.aggregate import (
     parse_genres,
     parse_money,
     parse_title,
+    review_sentiment,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +76,11 @@ def main(argv=None) -> None:
     genres_by_id = {record["id"]: record["genres"] for record in records}
     words, language_movies = prune_language(words, language_movies, genres_by_id)
 
+    print(f"Averaging review sentiment in {args.reviews}", flush=True)
+    sentiment = review_sentiment(iter_reviews(args.reviews), imdb_to_movie)
+    for record in records:
+        record["sentiment"] = sentiment.get(record["id"])
+
     catalog = {
         "meta": {
             "ratingCountMin": args.min_ratings,
@@ -84,6 +90,7 @@ def main(argv=None) -> None:
             "financeMovies": finance_movies,
             "imdbMoviesLinked": len(language_movies),
             "imdbReviewsUsed": reviews_used,
+            "sentimentMovies": len(sentiment),
         },
         "movies": records,
         "language": {"words": words, "movies": language_movies},
@@ -92,6 +99,7 @@ def main(argv=None) -> None:
     print(
         f"Wrote {args.output} · {len(records)} films · {finance_movies} with budget and revenue · "
         f"{len(language_movies)} films with review words · {reviews_used} reviews · "
+        f"{len(sentiment)} films with review sentiment · "
         f"rating years {year_min}–{year_max}",
         flush=True,
     )
