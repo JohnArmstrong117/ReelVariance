@@ -339,3 +339,15 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 
   footer span:nth-child(2) { text-align: left; }
 }
+
+.landing-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 24px 0; }
+.landing-chart { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.landing-chart h3 { margin: 0; }
+.landing-chart p { margin: 6px 0; }
+.landing-chart-svg { display: block; width: 100%; height: auto; margin: 12px 0 4px; }
+.landing-chart-svg text { fill: var(--muted); font: 11px Arial, sans-serif; }
+.landing-chart-svg .landing-chart-value { fill: var(--green); font-weight: 700; }
+.landing-chart-grid line { stroke: var(--line); }
+.landing-chart-mark { fill: var(--green); }
+.landing-chart-line { fill: none; stroke: var(--green); stroke-width: 2; }
+@media (max-width: 760px) { .landing-charts { grid-template-columns: 1fr; } }

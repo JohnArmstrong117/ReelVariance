@@ -120,6 +120,10 @@
     renderDetail(); renderComparison();
   }
   function showView(view) {
+    const intro = document.querySelector('.intro');
+    const navigation = document.querySelector('.navigation-row');
+    if (view === 'about' && navigation.nextElementSibling !== intro) navigation.after(intro);
+    if (view !== 'about' && intro.nextElementSibling !== navigation) navigation.before(intro);
     document.body.classList.toggle('overview-active', view === 'overview');
     document.body.classList.toggle('film-active', view === 'explore');
     document.body.classList.toggle('compare-active', view === 'compare');
@@ -164,6 +168,65 @@
     const coverage = $('about-coverage');
     if (coverage) coverage.textContent = `${movieCount} films with at least ${minimum} MovieLens ratings. Rating submissions in this catalog run from ${meta.ratingYearMin} through ${meta.ratingYearMax}. ${finance} films have both a TMDB budget and revenue. Review words cover ${imdbReviews} IMDb reviews across ${imdbMovies} linked films.`;
   }
+  function renderLandingCharts() {
+    const ranges = [
+      [0, 2.5, 'Under 2.5'], [2.5, 3, '2.5-<3.0'], [3, 3.5, '3.0-<3.5'],
+      [3.5, 4, '3.5-<4.0'], [4, Infinity, '4.0+']
+    ];
+    const controversy = ranges.map(([low, high, label]) => {
+      const scores = movies.filter(movie => movie.mean >= low && movie.mean < high && movie.variance !== null)
+        .map(movie => movie.variance).sort((a, b) => a - b);
+      const mid = Math.floor(scores.length / 2);
+      const value = scores.length ? (scores[mid] + scores[Math.floor((scores.length - 1) / 2)]) / 2 : null;
+      return { label, value, count: scores.length };
+    });
+    // MovieLens 32M raw ratings.csv, movieId 288513, grouped by UTC submission month.
+    // Barbie has 939 ratings, below the catalog's 1,000-rating cutoff.
+    const barbie = [
+      ['Jul', [3, 5, 2, 3, 10, 30, 40, 59, 38, 28]],
+      ['Aug', [3, 6, 4, 12, 10, 37, 79, 95, 61, 47]],
+      ['Sep', [6, 9, 4, 13, 20, 45, 57, 77, 34, 31]],
+      ['Oct', [2, 1, 3, 4, 5, 11, 14, 17, 9, 5]]
+    ].map(([label, bins]) => {
+      const { count, mean } = window.ReelData.summarize(bins);
+      return { label, value: mean, count };
+    });
+
+    function chart(target, rows, { max, ticks, title, unit, countLabel, bars }) {
+      const left = 42;
+      const right = 398;
+      const bottom = 194;
+      const y = value => bottom - value / max * 164;
+      const step = (right - left) / rows.length;
+      const x = i => left + step * (i + 0.5);
+      const grid = ticks.map(tick =>
+        `<line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/><text x="34" y="${y(tick) + 4}" text-anchor="end">${tick}</text>`).join('');
+      const line = bars ? '' : `<polyline class="landing-chart-line" points="${rows.map((row, i) => `${x(i)},${y(row.value)}`).join(' ')}"/>`;
+      const marks = rows.map(({ label, value, count }, i) => {
+        const cx = x(i);
+        const plotted = value === null ? '' : bars
+          ? `<rect class="landing-chart-mark" x="${cx - 17}" y="${y(value)}" width="34" height="${bottom - y(value)}" rx="3"/>`
+          : `<circle class="landing-chart-mark" cx="${cx}" cy="${y(value)}" r="5"/>`;
+        return `${plotted}<text class="landing-chart-value" x="${cx}" y="${value === null ? bottom - 9 : y(value) - 10}">${value === null ? 'No data' : value.toFixed(2)}</text>
+          <text x="${cx}" y="213">${escape(label)}</text><text x="${cx}" y="230">n=${number(count)}</text>`;
+      }).join('');
+      const description = rows.map(({ label, value, count }) =>
+        `${label}, ${value === null ? 'no data' : value.toFixed(2)} (${number(count)} ${countLabel})`).join('; ');
+      $(target).innerHTML = `<svg class="landing-chart-svg" viewBox="0 0 410 241" role="img" aria-label="${escape(title)}">
+        <desc>${escape(description)}</desc>
+        <text x="${left}" y="16">${unit}</text><g class="landing-chart-grid">${grid}</g>${line}<g text-anchor="middle">${marks}</g>
+      </svg>`;
+    }
+    chart('landing-controversy', controversy, {
+      max: 1.5, ticks: [0, 0.5, 1, 1.5], title: 'Median Controversy Score by average film rating',
+      unit: 'Controversy Score (stars&sup2;)', countLabel: 'films', bars: true
+    });
+    chart('landing-barbie', barbie, {
+      max: 5, ticks: [0, 1, 2, 3, 4, 5], title: 'Barbie average MovieLens rating by submission month, 2023',
+      unit: 'Average rating (stars)', countLabel: 'ratings', bars: false
+    });
+  }
+  renderLandingCharts();
   renderSourceNotes();
   renderExplore(); renderComparison(); showView('about');
 })();
