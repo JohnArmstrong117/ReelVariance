@@ -120,10 +120,10 @@
     renderDetail(); renderComparison();
   }
   function showView(view) {
-    const intro = document.querySelector('.intro');
-    const navigation = document.querySelector('.navigation-row');
-    if (view === 'about' && navigation.nextElementSibling !== intro) navigation.after(intro);
-    if (view !== 'about' && intro.nextElementSibling !== navigation) navigation.before(intro);
+    const isLanding = view === 'about';
+    $('landing-welcome').setAttribute('aria-hidden', String(!isLanding));
+    $('interactive-heading').setAttribute('aria-hidden', String(isLanding));
+    $('landing-intro').hidden = !isLanding;
     document.body.classList.toggle('overview-active', view === 'overview');
     document.body.classList.toggle('film-active', view === 'explore');
     document.body.classList.toggle('compare-active', view === 'compare');
@@ -168,11 +168,10 @@
     if (coverage) coverage.textContent = `${movieCount} films with at least ${minimum} MovieLens ratings. Rating submissions in this catalog run from ${meta.ratingYearMin} through ${meta.ratingYearMax}. ${finance} films have both a TMDB budget and revenue. Review words cover ${imdbReviews} IMDb reviews across ${imdbMovies} linked films.`;
   }
   function renderLandingCharts() {
-    const ranges = [
-      [0, 2.5, 'Under 2.5'], [2.5, 3, '2.5-<3.0'], [3, 3.5, '3.0-<3.5'],
-      [3.5, 4, '3.5-<4.0'], [4, Infinity, '4.0+']
-    ];
-    const controversy = ranges.map(([low, high, label]) => {
+    const controversy = Array.from({ length: 7 }, (_, index) => {
+      const low = 1 + index / 2;
+      const high = low + 0.5;
+      const label = `${low.toFixed(1)}–<${high.toFixed(1)}`;
       const scores = movies.filter(movie => movie.mean >= low && movie.mean < high && movie.variance !== null)
         .map(movie => movie.variance).sort((a, b) => a - b);
       const mid = Math.floor(scores.length / 2);
@@ -193,10 +192,11 @@
 
     function chart(target, rows, { max, ticks, title, unit, countLabel, bars }) {
       const left = 42;
-      const right = 398;
+      const right = bars ? left + 64 * rows.length : 398;
+      const width = right + 12;
+      const step = (right - left) / rows.length;
       const bottom = 194;
       const y = value => bottom - value / max * 164;
-      const step = (right - left) / rows.length;
       const x = i => left + step * (i + 0.5);
       const grid = ticks.map(tick =>
         `<line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/><text x="34" y="${y(tick) + 4}" text-anchor="end">${tick}</text>`).join('');
@@ -211,7 +211,7 @@
       }).join('');
       const description = rows.map(({ label, value, count }) =>
         `${label}, ${value === null ? 'no data' : value.toFixed(2)} (${number(count)} ${countLabel})`).join('; ');
-      $(target).innerHTML = `<svg class="landing-chart-svg" viewBox="0 0 410 241" role="img" aria-label="${escape(title)}">
+      $(target).innerHTML = `<svg class="landing-chart-svg" viewBox="0 0 ${width} 241" role="img" aria-label="${escape(title)}">
         <desc>${escape(description)}</desc>
         <text x="${left}" y="16">${unit}</text><g class="landing-chart-grid">${grid}</g>${line}<g text-anchor="middle">${marks}</g>
       </svg>`;
