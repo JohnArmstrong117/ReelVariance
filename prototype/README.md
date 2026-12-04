@@ -32,8 +32,8 @@ The layout adapts to desktop and mobile. Overview uses a compact 2-by-2 chart gr
 | `sentiment.js` | The Review sentiment tab: sentiment gap bars, sentiment-over-time lines, the one-genre drill-down, and their filters. |
 | `controversy.js` | Controversy and Profits finance charts with All / genre overlays. |
 | `tests/data.test.cjs` | Tests covering statistics, filtering, language words, and finance helpers. |
-| `posters/1.jpg` through `posters/12.jpg` | Corresponding theatrical posters, stored locally. |
-| `posters/README.md` | Poster-to-film mapping and image source credits. |
+| `posters/movielens/` | TMDB posters stored locally and named by MovieLens ID. |
+| `posters/README.md` | Poster naming and image source credits. |
 | `README.md` | Setup, architecture, calculation definitions, and data-integration guidance. |
 
 ## Data status and calculation definitions
@@ -60,7 +60,7 @@ Task for data engineer: prepare small, per-movie aggregates offline rather than 
   title: 'Example film',
   year: 2020,                  // Release year, not rating submission year.
   genres: ['Drama'],
-  poster: 'posters/example.jpg',
+  poster: 'posters/movielens/123.jpg',
   bins: [0, 0, 1, 3, 4, 6, 12, 20, 18, 9], // Counts at 0.5, 1.0, ..., 5.0 stars.
   timeline: [
     { year: 2020, bins: [0, 0, 1, 1, 2, 3, 6, 10, 8, 4] },
@@ -69,7 +69,7 @@ Task for data engineer: prepare small, per-movie aggregates offline rather than 
 }
 ```
 
-`timeline.year` is the year of rating submission. In `data.js`, replace the synthetic fixture data and the `makeTimeline` call with real yearly aggregates. Retain the computed `count`, `mean`, and `variance` fields using `summarize(movie.bins)`. Ensure yearly bins sum to the lifetime bins for the chosen coverage period. Update poster mappings if movie IDs change.
+`timeline.year` is the year of rating submission. In `data.js`, replace the synthetic fixture data and the `makeTimeline` call with real yearly aggregates. Retain the computed `count`, `mean`, and `variance` fields using `summarize(movie.bins)`. Ensure yearly bins sum to the lifetime bins for the chosen coverage period. The catalog pipeline matches poster filenames to MovieLens IDs.
 
 Validate the aggregates before replacing the demo labels in `index.html`, `app.js`, and `charts.js`. Update the documented date coverage when using another dataset version.
 
