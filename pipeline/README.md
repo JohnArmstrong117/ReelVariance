@@ -15,14 +15,14 @@ Genres come from `movies.csv`. `(no genres listed)` and `IMAX` are dropped, beca
 
 TMDB budget and revenue are attached only when both are greater than zero. Poster paths in that metadata no longer resolve on the TMDB image CDN, so `poster` is null and the page does not request them. Films join to IMDb reviews through `links.csv` IMDb ids, not titles. Review words are lowercase tokens of at least three letters, with the stopwords in `stopwords.txt` removed. A word must occur at least 30 times in the linked reviews. The page shows 24 words at a time, so the catalog then keeps the 30 most common words for the whole set, for each genre, for each IMDb rating, and for each genre-rating pair. Counts for those words stay exact. A combination of genres can omit a word that falls outside that cutoff in every selected genre. Each linked movie stores sparse `[wordIndex, stars, count]` triples. IMDb scores (1–10) are divided by 2, so they sit on the same 0.5–5 half-star scale as MovieLens. A word's average rating on the page is computed from the stored triples, so it is approximate for words whose rarer ratings were pruned. Spoiler reviews are included as counts; review text is not written out.
 
-Review sentiment: each review's `review_sentiment_score` (DistilBERT SST-2 on the full review text, -1 to +1, written into `IMDB_reviews.json` by `NLP_Analysis.ipynb`) is averaged per linked film and stored as `sentiment: { reviews, mean }`, or `null` for films without scored reviews. Reviews without a valid score are skipped.
+Review sentiment: each review's `review_sentiment_score` (DistilBERT SST-2 on the full review text, -1 to +1, written into `IMDB_reviews.json` by `NLP_Analysis.ipynb`) is averaged per linked film and stored as `sentiment: { reviews, mean, gap, years }`, or `null` for films without scored reviews. Reviews without a valid score are skipped. `gap` is the film's average of (review sentiment − the mean sentiment of all linked reviews with the same IMDb score): positive means the text reads kinder than the stars predict. `years` is `[[reviewYear, reviews, meanSentiment], ...]` from each review's `review_date`.
 
 The generated file is:
 
 ```js
 window.REEL_CATALOG = {
   meta: { ratingCountMin, movieCount, ratingYearMin, ratingYearMax, financeMovies, imdbMoviesLinked, imdbReviewsUsed, sentimentMovies },
-  movies: [{ id, title, year, genres, poster, bins, timeline: [{ year, bins }], budget, revenue, sentiment: { reviews, mean } | null }],
+  movies: [{ id, title, year, genres, poster, bins, timeline: [{ year, bins }], budget, revenue, sentiment: { reviews, mean, gap, years: [[year, reviews, mean]] } | null }],
   language: { words: ["masterpiece"], movies: { "318": [[wordIndex, rating, count]] } }
 };
 ```

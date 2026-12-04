@@ -11,6 +11,7 @@ from pipeline.aggregate import (
     prune_language,
     rating_to_bin,
     review_sentiment,
+    review_year,
     tokenize,
 )
 
@@ -70,14 +71,34 @@ class AggregateTests(unittest.TestCase):
 
     def test_review_sentiment_averages_valid_scores_for_linked_films(self):
         reviews = [
-            {"movie_id": "tt0114709", "review_sentiment_score": 0.9},
-            {"movie_id": "tt0114709", "review_sentiment_score": -0.5},
-            {"movie_id": "tt0114709"},                                   # not scored
-            {"movie_id": "tt0114709", "review_sentiment_score": 3.0},    # out of range
-            {"movie_id": "tt0114709", "review_sentiment_score": True},   # not a number
-            {"movie_id": "tt0000001", "review_sentiment_score": 0.8},    # not linked
+            {"movie_id": "tt0114709", "rating": "10", "review_date": "1 May 2001", "review_sentiment_score": 0.9},
+            {"movie_id": "tt0114709", "rating": "2", "review_date": "3 June 2004", "review_sentiment_score": -0.5},
+            {"movie_id": "tt0114709", "rating": "10"},                                   # not scored
+            {"movie_id": "tt0114709", "rating": "10", "review_sentiment_score": 3.0},    # out of range
+            {"movie_id": "tt0114709", "rating": "10", "review_sentiment_score": True},   # not a number
+            {"movie_id": "tt0000001", "rating": "10", "review_sentiment_score": 0.8},    # not linked
         ]
-        self.assertEqual(review_sentiment(reviews, {"tt0114709": 1}), {1: {"reviews": 2, "mean": 0.2}})
+        result = review_sentiment(lambda: iter(reviews), {"tt0114709": 1})
+        self.assertEqual(result[1]["reviews"], 2)
+        self.assertEqual(result[1]["mean"], 0.2)
+        self.assertEqual(result[1]["years"], [[2001, 1, 0.9], [2004, 1, -0.5]])
+
+    def test_sentiment_gap_compares_text_with_reviews_at_the_same_score(self):
+        reviews = [
+            # At 10/10 the linked average is 0.6, so film 1 reads kinder (+0.2) and film 2 harsher (-0.2).
+            {"movie_id": "tt0000001", "rating": "10", "review_sentiment_score": 0.8},
+            {"movie_id": "tt0000002", "rating": "10", "review_sentiment_score": 0.4},
+            {"movie_id": "tt0000002", "rating": "nope", "review_sentiment_score": 0.0},  # no score: mean only
+        ]
+        result = review_sentiment(lambda: iter(reviews), {"tt0000001": 1, "tt0000002": 2})
+        self.assertEqual(result[1]["gap"], 0.2)
+        self.assertEqual(result[2]["gap"], -0.2)
+        self.assertEqual(result[2]["reviews"], 2)
+        self.assertEqual(result[2]["years"], [])
+
+    def test_review_year_reads_imdb_dates(self):
+        self.assertEqual(review_year("10 February 2006"), 2006)
+        self.assertIsNone(review_year(""))
 
     def test_prune_keeps_only_words_that_can_reach_the_cloud(self):
         words, movies = prune_language(

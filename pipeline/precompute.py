@@ -77,7 +77,7 @@ def main(argv=None) -> None:
     words, language_movies = prune_language(words, language_movies, genres_by_id)
 
     print(f"Averaging review sentiment in {args.reviews}", flush=True)
-    sentiment = review_sentiment(iter_reviews(args.reviews), imdb_to_movie)
+    sentiment = review_sentiment(lambda: iter_reviews(args.reviews), imdb_to_movie)
     for record in records:
         record["sentiment"] = sentiment.get(record["id"])
 

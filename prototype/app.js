@@ -129,7 +129,8 @@
     document.body.classList.toggle('compare-active', view === 'compare');
     document.body.classList.toggle('language-active', view === 'language');
     document.body.classList.toggle('controversy-active', view === 'controversy');
-    ['overview', 'explore', 'compare', 'language', 'controversy', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
+    document.body.classList.toggle('sentiment-active', view === 'sentiment');
+    ['overview', 'explore', 'compare', 'language', 'controversy', 'sentiment', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
     document.querySelector('.compare-tray').hidden = view !== 'explore';
     document.querySelectorAll('[data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view); button.setAttribute('aria-pressed', String(button.dataset.view === view)); });
     if (view === 'compare') renderComparison();
