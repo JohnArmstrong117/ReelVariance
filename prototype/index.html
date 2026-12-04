@@ -125,6 +125,8 @@
           <h3 id="disagreement-title">How much do viewers disagree?</h3>
           <p><strong>Controversy Score</strong> measures how spread out viewers’ ratings are. When most viewers give a movie similar ratings, its <strong>Controversy Score</strong> is low. When ratings range from “hated it” to “loved it,” the <strong>Controversy Score</strong> can be much higher.
               <strong>How it works.</strong> We start with the sample variance of a film’s ratings, in stars squared. A variance of 0.5 is shown as 0, and a variance of 1.5 is shown as 5, so typical films spread across a 0–5 scale. A very divided film can score above 5, and a very agreed-upon film can score just below 0. Zero means low disagreement for this catalog, not identical ratings. A genre’s score is the average of its films’ scores.</p>
+          <h3>Do people's reviews match the way they write?</h3>
+          <p>Reviews often come with a written explanation that will talk about a movie's highlights or low points. We performed sentiment analysis on our dataset, and found that there are often discrepancies that are not represented simply by the "score" given.</p>
         </section>
         <figure class="chart-card">
           <figcaption>
@@ -133,14 +135,6 @@
           </figcaption>
           <div id="landing-controversy"></div>
           <p class="card-caption">The score rescales rating variance so 0.5 stars&sup2; becomes 0 and 1.5 stars&sup2; becomes 5.</p>
-        </figure>
-        <figure class="chart-card">
-          <figcaption>
-            <h3>Barbie's average rating fell after August</h3>
-            <p class="card-caption">Average MovieLens rating by submission month in 2023.</p>
-          </figcaption>
-          <div id="landing-barbie"></div>
-          <p class="card-caption">Each point represents ratings submitted that month. October includes only the first 12 days.</p>
         </figure>
       </div>
       <div class="method-note"><h3>Data and methods</h3><p id="about-coverage">Films in this catalog have at least 1,000 MovieLens ratings. Rating submissions run through the end of the ml-32m dataset. Profit charts include a film only when TMDB lists both a budget and a revenue. Review words cover the IMDb reviews that link to those films.</p><p>Ratings are MovieLens half-star scores from 0.5 to 5.0. Controversy Score rescales each film’s sample variance so a variance of 0.5 reads as 0 and a variance of 1.5 reads as 5. Genre bars average film-level means and Controversy Scores equally. Violin plots pool rating counts. The time chart uses the year each rating was submitted, and each film’s yearly bins sum to its lifetime histogram. Multi-genre films belong to every listed genre.</p><p>Budget and revenue come from TMDB. Profit is revenue minus budget. Films missing either number stay in the rating views and drop out of the profit charts. Review words come from the IMDb Spoiler Dataset, joined with IMDb ids rather than titles. The language slider uses IMDb’s 1–10 review scores, which are a different scale from MovieLens stars. Counts are precomputed after common English and film words are removed. Spoiler reviews are included as word counts only; the review text is not shown.</p><p>MovieLens user ids are anonymous. Ratings can show disagreement, but not why people disagree. F. Maxwell Harper and Joseph A. Konstan (2015), <a href="https://doi.org/10.1145/2827872" target="_blank" rel="noreferrer">The MovieLens Datasets: History and Context</a>. Sources: <a href="https://grouplens.org/datasets/movielens/32m/" target="_blank" rel="noreferrer">MovieLens 32M</a>, <a href="https://www.kaggle.com/datasets/rmisra/imdb-spoiler-dataset" target="_blank" rel="noreferrer">IMDb Spoiler Dataset</a>, and <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a> budget and revenue. Film posters are provided by TMDB.</p><p><a href="https://www.themoviedb.org/"><img src="posters/tmdb-logo.svg" alt="TMDB" width="60" height="43"></a> This product uses the TMDB API but is not endorsed or certified by TMDB. Logo by Travis Bell, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></div></section>
