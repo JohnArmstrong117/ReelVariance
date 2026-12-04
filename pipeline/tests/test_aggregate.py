@@ -8,6 +8,7 @@ from pipeline.aggregate import (
     language_triples,
     normalize_imdb,
     parse_genres,
+    parse_title,
     prune_language,
     rating_to_bin,
     review_sentiment,
@@ -16,6 +17,20 @@ from pipeline.aggregate import (
 
 
 class AggregateTests(unittest.TestCase):
+    def test_titles_restore_sorting_articles_and_preserve_title_punctuation(self):
+        cases = {
+            "Room, The (2003)": ("The Room", 2003),
+            "Twilight Saga: Eclipse, The (2010)": ("The Twilight Saga: Eclipse", 2010),
+            "Bear, The (Ours, L') (1988)": ("The Bear (L'Ours)", 1988),
+            "Good, the Bad and the Ugly, The (Buono, il brutto, il cattivo, Il)":
+                ("The Good, the Bad and the Ugly (Il Buono, il brutto, il cattivo)", None),
+            "I, Robot (2004)": ("I, Robot", 2004),
+            "Paris, Texas (1984)": ("Paris, Texas", 1984),
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(parse_title(source), expected)
+
     def test_imax_and_unlisted_genres_are_dropped(self):
         self.assertEqual(parse_genres("Action|IMAX|Sci-Fi"), ["Action", "Sci-Fi"])
         self.assertEqual(parse_genres("(no genres listed)"), [])
