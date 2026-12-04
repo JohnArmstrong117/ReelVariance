@@ -144,6 +144,32 @@ test('genre sentiment weights films equally and skips thinly reviewed films', ()
   assert.ok(Math.abs(drama.sentiment - 0.2) < 1e-9);
 });
 
+test('sentiment gap and timeline follow the per-film review data', () => {
+  const scored = createReelData({
+    movies: [
+      { id: 1, title: 'Kind', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
+        sentiment: { reviews: 400, mean: 0.5, gap: 0.1, years: [[2001, 300, 0.6], [2002, 100, 0.2]] } },
+      { id: 2, title: 'Harsh', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
+        sentiment: { reviews: 100, mean: -0.1, gap: -0.3, years: [[2001, 100, -0.2]] } },
+      { id: 3, title: 'Thin', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
+        sentiment: { reviews: 5, mean: 0.9, gap: 0.9, years: [[2001, 5, 0.9]] } }
+    ],
+    language: { words: [], movies: {} }
+  });
+  const [gap] = scored.genreSentimentGap(scored.movies, { minReviews: 20 });
+  // Films weigh equally: (0.1 + -0.3) / 2
+  assert.equal(gap.films, 2);
+  assert.ok(Math.abs(gap.gap + 0.1) < 1e-9);
+  const [comedy] = scored.genreSentimentTimeline(scored.movies, { minReviews: 20, minPointReviews: 150 });
+  // 2001 pools reviews: (300 * 0.6 + 100 * -0.2) / 400 = 0.4. 2002 has too few reviews to plot.
+  assert.equal(comedy.rows[0].reviews, 400);
+  assert.ok(Math.abs(comedy.rows[0].sentiment - 0.4) < 1e-9);
+  assert.equal(comedy.rows[1].sentiment, null);
+  const [grouped] = scored.genreSentimentTimeline(scored.movies, { minReviews: 20, width: 5, minPointReviews: 1 });
+  assert.equal(grouped.rows.length, 1);
+  assert.deepEqual([grouped.rows[0].year, grouped.rows[0].last, grouped.rows[0].reviews], [2001, 2002, 500]);
+});
+
 test('IMAX is not treated as a genre', () => {
   const tagged = createReelData({
     movies: [{ id: 9, title: 'Tagged', year: 2010, genres: ['Action', 'IMAX'], bins: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1], timeline: [], budget: null, revenue: null, poster: null }],
@@ -200,4 +226,5 @@ test('catalog invariants hold for the generated MovieLens file', () => {
   assert.ok(withSentiment.length > 0, 'regenerate catalog.js so films carry review sentiment');
   assert.equal(catalog.meta.sentimentMovies, withSentiment.length);
   assert.ok(withSentiment.every(movie => movie.sentiment.reviews > 0 && movie.sentiment.mean >= -1 && movie.sentiment.mean <= 1));
+  assert.ok(withSentiment.every(movie => Array.isArray(movie.sentiment.years) && movie.sentiment.years.reduce((sum, [, n]) => sum + n, 0) <= movie.sentiment.reviews));
 });

@@ -199,25 +199,78 @@ def language_triples(review_iter_factory, imdb_to_movie: dict[str, int], stopwor
     return words, movies, reviews_used
 
 
-def review_sentiment(reviews, imdb_to_movie: dict[str, int]) -> dict[int, dict]:
-    """Mean full-text review sentiment for each linked movie.
+REVIEW_YEAR = re.compile(r"(\d{4})\s*$")
+
+
+def review_year(review_date) -> int | None:
+    """Year from an IMDb review date such as '10 February 2006'."""
+    match = REVIEW_YEAR.search(str(review_date or "").strip())
+    return int(match.group(1)) if match else None
+
+
+def _sentiment_score(review) -> float | None:
+    score = review.get("review_sentiment_score")
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return None
+    if not math.isfinite(score) or not -1 <= score <= 1:
+        return None
+    return float(score)
+
+
+def review_sentiment(review_iter_factory, imdb_to_movie: dict[str, int]) -> dict[int, dict]:
+    """Full-text review sentiment for each linked movie.
 
     Each review may carry ``review_sentiment_score`` in [-1, 1] (DistilBERT
     SST-2 on the full review text, from NLP_Analysis.ipynb). Reviews without a
-    valid score are skipped. Returns {movie_id: {"reviews": n, "mean": m}}.
+    valid score are skipped. review_iter_factory() is called twice.
+
+    Returns {movie_id: {"reviews", "mean", "gap", "years"}}:
+    - mean: average sentiment of the film's scored reviews.
+    - gap: average of (sentiment - expected sentiment for that review's IMDb
+      score), where the expectation is the mean sentiment of every linked
+      review with the same score. Positive means the text reads kinder than the
+      stars predict. None when no scored review has a valid IMDb score.
+    - years: [[review year, reviews, mean sentiment], ...] sorted by year.
     """
-    totals: dict[int, list] = {}
-    for review in reviews:
-        mid = imdb_to_movie.get(review.get("movie_id"))
-        score = review.get("review_sentiment_score")
-        if mid is None or isinstance(score, bool) or not isinstance(score, (int, float)):
+    by_score: dict[float, list] = {}
+    for review in review_iter_factory():
+        if imdb_to_movie.get(review.get("movie_id")) is None:
             continue
-        if not math.isfinite(score) or not -1 <= score <= 1:
+        score, stars = _sentiment_score(review), _imdb_rating(review.get("rating"))
+        if score is None or stars is None:
             continue
-        entry = totals.setdefault(mid, [0.0, 0])
+        entry = by_score.setdefault(stars, [0.0, 0])
         entry[0] += score
         entry[1] += 1
-    return {mid: {"reviews": n, "mean": round(total / n, 3)} for mid, (total, n) in totals.items()}
+    expected = {stars: total / n for stars, (total, n) in by_score.items()}
+
+    films: dict[int, dict] = {}
+    for review in review_iter_factory():
+        mid = imdb_to_movie.get(review.get("movie_id"))
+        score = _sentiment_score(review) if mid is not None else None
+        if score is None:
+            continue
+        film = films.setdefault(mid, {"sum": 0.0, "n": 0, "gap": 0.0, "gap_n": 0, "years": {}})
+        film["sum"] += score
+        film["n"] += 1
+        stars = _imdb_rating(review.get("rating"))
+        if stars is not None:
+            film["gap"] += score - expected[stars]
+            film["gap_n"] += 1
+        year = review_year(review.get("review_date"))
+        if year is not None:
+            cell = film["years"].setdefault(year, [0.0, 0])
+            cell[0] += score
+            cell[1] += 1
+    return {
+        mid: {
+            "reviews": film["n"],
+            "mean": round(film["sum"] / film["n"], 3),
+            "gap": round(film["gap"] / film["gap_n"], 3) if film["gap_n"] else None,
+            "years": [[year, n, round(total / n, 3)] for year, (total, n) in sorted(film["years"].items())],
+        }
+        for mid, film in films.items()
+    }
 
 
 def prune_language(words, language_movies, movie_genres, per_slice=30):

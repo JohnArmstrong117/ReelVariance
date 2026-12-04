@@ -12,6 +12,7 @@ Open the link `https://johnarmstrong117.github.io/ReelVariance/` in a browser, a
 - **Language of reviews:** synthetic review-word cloud and horizontal frequency bars, filtered by genre and star rating. Stopwords are excluded. Demo language only.
 - **Controversy and profits:** four demo finance charts linking Controversy Score, budget, ratings, and genre profits. Shared All / genre chip overlays. Synthetic budgets and profits only.
 - **Reviewer bias:** placeholder view reserved for future rater-pattern analysis.
+- **Review sentiment:** two side-by-side genre charts built from IMDb review sentiment: how much kinder or harsher each genre's review text reads than its star scores predict, and average review sentiment by review year (Year, 3-year, or 5-year periods). Its own genre chips and minimum-rating filter, separate from the Overview. Selecting a genre highlights it in both charts. A third card drills into one genre: the films whose reviews read kindest and harshest compared with their star scores, or the most and least positive reviews, filtered by release decade, minimum IMDb reviews, list size, and title search.
 - **Explore a film:** search and genre filtering, a scrollable film list, a poster and film details, average rating, sample variance, rating count, and a percentage histogram. Additional filters, sorting, and exact counts are expandable.
 - **Compare films:** two directly selectable A/B slots, aligned rating statistics, histograms with shared axes, and a short numerical comparison. Selections stay synchronized with Explore a film.
 - **How to read this:** an auxiliary explanation of the metrics, data limitations, and sources.
@@ -28,6 +29,7 @@ The layout adapts to desktop and mobile. Overview uses a compact 2-by-2 chart gr
 | `app.js` | Film browser, selected-film details, percentage histograms, navigation, and shared comparison slots. |
 | `charts.js` | The five Overview charts and coordinated genre selection. |
 | `language.js` | Language of Reviews filters, word cloud, and frequency bars. |
+| `sentiment.js` | The Review sentiment tab: sentiment gap bars, sentiment-over-time lines, the one-genre drill-down, and their filters. |
 | `controversy.js` | Controversy and Profits finance charts with All / genre overlays. |
 | `tests/data.test.cjs` | Tests covering statistics, filtering, language words, and finance helpers. |
 | `posters/1.jpg` through `posters/12.jpg` | Corresponding theatrical posters, stored locally. |

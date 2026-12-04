@@ -70,6 +70,36 @@
       return { genre, films: films.length, sentiment: films.reduce((sum, m) => sum + m.sentiment.mean, 0) / films.length };
     });
   }
+  // Mean sentiment gap per genre: how much kinder (+) or harsher (-) a film's review text reads than
+  // reviews with the same IMDb score. Films count equally, as in genreSentiment.
+  function genreSentimentGap(items, { minReviews = 20 } = {}) {
+    const scored = items.filter(m => m.sentiment && m.sentiment.reviews >= minReviews && Number.isFinite(m.sentiment.gap));
+    return [...new Set(scored.flatMap(m => m.genres))].sort().map(genre => {
+      const films = scored.filter(m => m.genres.includes(genre));
+      return { genre, films: films.length, gap: films.reduce((sum, m) => sum + m.sentiment.gap, 0) / films.length };
+    });
+  }
+  // Review sentiment per genre and review-year period. Reviews are pooled within a period, so busy
+  // films weigh more there. Periods with fewer than minPointReviews reviews get sentiment null.
+  // year is the first review year in the period and last the final one.
+  function genreSentimentTimeline(items, { minReviews = 20, width = 1, minPointReviews = 300 } = {}) {
+    const scored = items.filter(m => m.sentiment && m.sentiment.reviews >= minReviews && Array.isArray(m.sentiment.years));
+    return [...new Set(scored.flatMap(m => m.genres))].sort().map(genre => {
+      const groups = new Map();
+      scored.filter(m => m.genres.includes(genre)).forEach(movie => movie.sentiment.years.forEach(([year, reviews, mean]) => {
+        const key = width === 1 ? year : Math.floor(year / width) * width;
+        if (!groups.has(key)) groups.set(key, { first: year, last: year, reviews: 0, total: 0, films: new Set() });
+        const group = groups.get(key);
+        group.first = Math.min(group.first, year); group.last = Math.max(group.last, year);
+        group.reviews += reviews; group.total += reviews * mean; group.films.add(movie.id);
+      }));
+      const rows = [...groups.values()].sort((a, b) => a.first - b.first).map(group => ({
+        year: group.first, last: group.last, reviews: group.reviews, films: group.films.size,
+        sentiment: group.reviews >= minPointReviews ? group.total / group.reviews : null
+      }));
+      return { genre, rows };
+    });
+  }
   const GENRE_COLORS = ['#5e8170', '#b17e49', '#60859b', '#aa7287', '#8d70a5', '#418b85', '#918344', '#c47a62', '#6d7e4e', '#7a5c4a', '#4f6f8f', '#a35d6a', '#8a6a4f', '#5c7a6e', '#9a6b8a', '#6b6e3a', '#b08968', '#4e6b78', '#7d5f78'];
   // Review sentiment ramp: orange at 1 star or below, a muted gray at 3, blue at 5.
   const SENTIMENT_STOPS = [[217, 100, 26], [143, 139, 125], [31, 111, 181]];
@@ -210,6 +240,8 @@
       violinDensity,
       genreTimeSeries,
       genreSentiment,
+      genreSentimentGap,
+      genreSentimentTimeline,
       genreColor,
       sentimentColor,
       reviewWords,
@@ -220,7 +252,7 @@
     };
   }
   const api = createReelData(root.REEL_CATALOG);
-  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries, genreSentiment, controversyScore };
+  const exported = { ...api, createReelData, summarize, filterMovies, genreSummary, timeSummary, violinDensity, genreTimeSeries, genreSentiment, genreSentimentGap, genreSentimentTimeline, controversyScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.ReelData = api;
 })(typeof window === 'undefined' ? globalThis : window);
