@@ -42,7 +42,7 @@
       const x = left + (index + 0.5) * slot, height = count * plotHeight / (4 * step);
       const label = index % labelEvery === 0 ? `<text x="${x}" y="249" text-anchor="middle">${year}</text>` : '';
       const title = `${year} · ${number(count)} IMDb ${count === 1 ? 'review' : 'reviews'}`;
-      const bar = count ? `<rect x="${x - width / 2}" y="${bottom - height}" width="${width}" height="${height}" rx="2" fill="#62856a" tabindex="0" role="img" aria-label="${title}"><title>${title}</title></rect>` : '';
+      const bar = count ? `<rect x="${x - width / 2}" y="${bottom - height}" width="${width}" height="${height}" rx="2" fill="#c89518" tabindex="0" role="img" aria-label="${title}"><title>${title}</title></rect>` : '';
       return bar + label;
     }).join('');
     return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: Scored IMDb review counts by submission year"><text x="8" y="15">Scored IMDb reviews</text>${ticks}${bars}</svg></div>`;
