@@ -30,6 +30,8 @@ DEFAULT_METADATA = ROOT / "Data" / "Additional_Film_Data" / "movies_metadata.csv
 DEFAULT_REVIEWS = ROOT / "Data" / "IMDB_Spoilers_DataSet" / "IMDB_reviews.json"
 DEFAULT_STOPWORDS = Path(__file__).resolve().parent / "stopwords.txt"
 DEFAULT_OUTPUT = ROOT / "prototype" / "data" / "catalog.js"
+POSTER_DIR = ROOT / "prototype" / "posters" / "movielens"
+POSTER_EXTENSIONS = {".jpg", ".png", ".webp"}
 
 
 def main(argv=None) -> None:
@@ -197,6 +199,19 @@ def validate_records(records) -> None:
 
 
 def write_catalog(path: Path, catalog: dict) -> None:
+    # Checked-in filenames are keyed by MovieLens ID and survive catalog rebuilds.
+    posters = {}
+    if POSTER_DIR.is_dir():
+        for file in POSTER_DIR.iterdir():
+            if not file.is_file() or file.suffix not in POSTER_EXTENSIONS or not file.stem.isascii() or not file.stem.isdecimal():
+                continue
+            movie_id = int(file.stem)
+            if movie_id in posters:
+                raise ValueError(f"Multiple poster images for MovieLens ID {movie_id}")
+            posters[movie_id] = f"posters/movielens/{file.name}"
+    for movie in catalog["movies"]:
+        movie["poster"] = posters.get(movie["id"])
+
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(catalog, ensure_ascii=True, separators=(",", ":"))
     path.write_text("window.REEL_CATALOG=" + payload + ";\n", encoding="utf-8")

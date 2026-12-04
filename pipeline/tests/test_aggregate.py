@@ -1,4 +1,8 @@
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from pipeline.aggregate import (
     aggregate_rows,
@@ -17,7 +21,23 @@ from pipeline.aggregate import (
 )
 
 
+from pipeline import precompute
+
+
 class AggregateTests(unittest.TestCase):
+    def test_catalog_rebuild_resolves_checked_in_posters_by_id(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "1.webp").touch()
+            (root / "2.txt").touch()
+            output = root / "data" / "catalog.js"
+            catalog = {"movies": [{"id": 1, "poster": None}, {"id": 2, "poster": "stale.jpg"}]}
+            with patch.object(precompute, "POSTER_DIR", root):
+                precompute.write_catalog(output, catalog)
+            text = output.read_text(encoding="utf-8")
+            movies = json.loads(text.removeprefix("window.REEL_CATALOG=").strip().removesuffix(";"))["movies"]
+            self.assertEqual(movies, [{"id": 1, "poster": "posters/movielens/1.webp"}, {"id": 2, "poster": None}])
+
     def test_titles_restore_sorting_articles_and_preserve_title_punctuation(self):
         cases = {
             "Room, The (2003)": ("The Room", 2003),
