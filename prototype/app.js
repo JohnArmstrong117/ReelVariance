@@ -23,6 +23,30 @@
     }).join('');
     return `<div class="histogram film-histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: distribution of MovieLens ratings; percentage of ratings at each star value"><text x="8" y="15">Stars</text>${ticks}${bars}</svg></div>`;
   }
+  function filmReviewsOverTime(movie) {
+    const years = movie.sentiment?.years;
+    if (!years?.length) return '<p class="hint">No dated IMDb reviews are available for this film.</p>';
+    const counts = new Map(years.map(([year, count]) => [year, count]));
+    const first = Math.min(...counts.keys()), last = Math.max(...counts.keys());
+    const step = Math.max(1, Math.ceil(Math.max(...counts.values()) / 4));
+    const left = 47, bottom = 232, plotHeight = 208;
+    const slot = 280 / (last - first + 1);
+    const width = Math.min(slot * 0.72, 26);
+    const labelEvery = Math.max(1, Math.ceil((last - first) / 5));
+    const ticks = [0, 1, 2, 3, 4].map(i => {
+      const y = bottom - i * plotHeight / 4;
+      return `<line x1="${left}" x2="${left + 280}" y1="${y}" y2="${y}" stroke="#e0e7db" stroke-dasharray="3 4"/><text x="${left - 7}" y="${y + 4}" text-anchor="end">${number(i * step)}</text>`;
+    }).join('');
+    const bars = Array.from({ length: last - first + 1 }, (_, index) => {
+      const year = first + index, count = counts.get(year) || 0;
+      const x = left + (index + 0.5) * slot, height = count * plotHeight / (4 * step);
+      const label = index % labelEvery === 0 ? `<text x="${x}" y="249" text-anchor="middle">${year}</text>` : '';
+      const title = `${year} · ${number(count)} IMDb ${count === 1 ? 'review' : 'reviews'}`;
+      const bar = count ? `<rect x="${x - width / 2}" y="${bottom - height}" width="${width}" height="${height}" rx="2" fill="#62856a" tabindex="0" role="img" aria-label="${title}"><title>${title}</title></rect>` : '';
+      return bar + label;
+    }).join('');
+    return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: Scored IMDb review counts by submission year"><text x="8" y="15">Scored IMDb reviews</text>${ticks}${bars}</svg></div>`;
+  }
   function posterImage(movie, className, alt) {
     if (movie.poster) return `<img class="${className}" src="${escape(movie.poster)}" alt="${escape(alt)}" loading="lazy">`;
     return `<span class="${className} poster-missing" aria-hidden="true"></span>`;
@@ -30,7 +54,7 @@
   function moviePanel(movie) {
     const checked = state.comparison.includes(movie.id);
     const year = movie.year == null ? 'Year unknown' : movie.year;
-    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}<button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
+    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><div class="film-charts"><div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</div><div><p class="hist-title">IMDb REVIEWS OVER TIME</p>${filmReviewsOverTime(movie)}</div></div><button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
   }
   function bindComparisonButtons(container) {
     container.querySelectorAll('.compare-toggle').forEach(button => button.addEventListener('click', () => toggleComparison(Number(button.dataset.id))));
