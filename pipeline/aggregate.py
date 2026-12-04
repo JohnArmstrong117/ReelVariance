@@ -144,7 +144,7 @@ def build_movie_records(keep_ids, lifetime, yearly, movie_info, links, metadata,
         budget, revenue, _poster = finance_fields(metadata.get(imdb) if imdb else None)
         if budget is not None:
             finance_movies += 1
-        # movies_metadata poster paths are stale and 404 on the TMDB image CDN.
+        # The catalog writer attaches checked-in posters by MovieLens ID.
         records.append({
             "id": mid,
             "title": info["title"],
