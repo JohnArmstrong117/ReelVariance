@@ -16,7 +16,8 @@
     items.forEach(movie => movie.genres.forEach(genre => counts.set(genre, (counts.get(genre) || 0) + 1)));
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, count).map(([genre]) => genre);
   }
-  const genres = [...new Set(movies.flatMap(movie => movie.genres))].sort();
+  // Only genres with enough IMDb reviews to score get a chip (this leaves out Documentary).
+  const genres = [...new Set(movies.filter(m => m.sentiment && m.sentiment.reviews >= MIN_REVIEWS).flatMap(movie => movie.genres))].sort();
   const defaultGenres = topGenres(movies);
   let selectedGenres = new Set(defaultGenres);
   let selectedGenre = null;
