@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const number = n => n.toLocaleString('en-US');
-  const genres = [...new Set(movies.flatMap(m => m.genres))].sort();
+  const genres = [...new Set(movies.flatMap(m => m.genres))].filter(genre => genre !== 'Documentary').sort();
   const RATING_ALL = 10;
   // Slider stops 0-9 are 0.5 to 5 stars in half-star steps; stop 10 is All reviews.
   const ratingSteps = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
