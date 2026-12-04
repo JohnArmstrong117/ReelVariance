@@ -10,6 +10,9 @@ from pathlib import Path
 
 TOKEN = re.compile(r"[a-z]{3,}")
 TITLE_YEAR = re.compile(r"^(.*)\s\((\d{4})\)\s*$")
+TRAILING_ARTICLE = re.compile(
+    r"(^|\()([^()]+?), (L['’]|A|An|The|Das|Der|Det|Die|El|Il|La|Le|Les|Lo|Los|Un)(?=\s*(?:[()]|$))"
+)
 NO_GENRE = "(no genres listed)"
 # IMAX is a MovieLens format tag, not a genre.
 EXCLUDED_GENRES = {NO_GENRE, "IMAX"}
@@ -28,9 +31,14 @@ def year_from_timestamp(timestamp) -> int:
 def parse_title(title: str) -> tuple[str, int | None]:
     text = (title or "").strip()
     match = TITLE_YEAR.match(text)
-    if not match:
-        return text, None
-    return match.group(1).strip(), int(match.group(2))
+    name, year = (match.group(1).strip(), int(match.group(2))) if match else (text, None)
+    # MovieLens moves leading articles after a comma for sorting, including in alternate titles.
+    def restore_article(match: re.Match[str]) -> str:
+        boundary, title, article = match.groups()
+        separator = "" if article.endswith(("'", "’")) else " "
+        return f"{boundary}{article}{separator}{title}"
+
+    return TRAILING_ARTICLE.sub(restore_article, name), year
 
 
 def parse_genres(raw: str) -> list[str]:

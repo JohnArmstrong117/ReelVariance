@@ -179,18 +179,6 @@
       const value = scores.length ? (scores[mid] + scores[Math.floor((scores.length - 1) / 2)]) / 2 : null;
       return { label, value: controversyScore(value), count: scores.length };
     });
-    // MovieLens 32M raw ratings.csv, movieId 288513, grouped by UTC submission month.
-    // Barbie has 939 ratings, below the catalog's 1,000-rating cutoff.
-    const barbie = [
-      ['Jul', [3, 5, 2, 3, 10, 30, 40, 59, 38, 28]],
-      ['Aug', [3, 6, 4, 12, 10, 37, 79, 95, 61, 47]],
-      ['Sep', [6, 9, 4, 13, 20, 45, 57, 77, 34, 31]],
-      ['Oct', [2, 1, 3, 4, 5, 11, 14, 17, 9, 5]]
-    ].map(([label, bins]) => {
-      const { count, mean } = window.ReelData.summarize(bins);
-      return { label, value: mean, count };
-    });
-
     function chart(target, rows, { max, ticks, title, unit, countLabel, bars }) {
       const left = 42;
       const right = bars ? left + 64 * rows.length : 398;
@@ -207,8 +195,13 @@
         const plotted = value === null ? '' : bars
           ? `<rect class="landing-chart-mark" x="${cx - 17}" y="${y(value)}" width="34" height="${bottom - y(value)}" rx="3"/>`
           : `<circle class="landing-chart-mark" cx="${cx}" cy="${y(value)}" r="5"/>`;
-        return `${plotted}<text class="landing-chart-value" x="${cx}" y="${value === null ? bottom - 9 : y(value) - 10}">${value === null ? 'No data' : value.toFixed(2)}</text>
-          <text x="${cx}" y="213">${escape(label)}</text><text x="${cx}" y="230">n=${number(count)}</text>`;
+        const entryType = countLabel.endsWith('s') ? countLabel.slice(0, -1) : countLabel;
+        const entryCount = `${number(count)} ${entryType} ${count === 1 ? 'entry' : 'entries'}`;
+        const description = `${label}: ${value === null ? 'no data' : value.toFixed(2)}; ${entryCount}`;
+        return `<g class="landing-chart-entry" tabindex="0" role="img" aria-label="${escape(description)}">
+          <title>${escape(label)}: ${entryCount}</title>${plotted}
+          <text class="landing-chart-value" x="${cx}" y="${value === null ? bottom - 9 : y(value) - 10}">${value === null ? 'No data' : value.toFixed(2)}</text>
+          <text x="${cx}" y="213">${escape(label)}</text></g>`;
       }).join('');
       const description = rows.map(({ label, value, count }) =>
         `${label}, ${value === null ? 'no data' : value.toFixed(2)} (${number(count)} ${countLabel})`).join('; ');
@@ -220,10 +213,6 @@
     chart('landing-controversy', controversy, {
       max: 5, ticks: [0, 1, 2, 3, 4, 5], title: 'Median Controversy Score by average film rating',
       unit: 'Controversy Score', countLabel: 'films', bars: true
-    });
-    chart('landing-barbie', barbie, {
-      max: 5, ticks: [0, 1, 2, 3, 4, 5], title: 'Barbie average MovieLens rating by submission month, 2023',
-      unit: 'Average rating (stars)', countLabel: 'ratings', bars: false
     });
   }
   renderLandingCharts();

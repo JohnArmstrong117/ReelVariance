@@ -352,16 +352,18 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
   footer span:nth-child(2) { text-align: left; }
 }
 
-.landing-charts { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; margin: 24px 0; }
+.landing-charts { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.35fr); gap: 10px; margin: 24px 0; }
 .landing-blurb { padding: 18px 0; }
 .landing-blurb h3 { margin: 0 0 10px; }
 .landing-blurb p { margin: 0; }
+.landing-blurb p + h3 { margin-top: 18px; }
 .landing-chart-svg { display: block; width: 100%; height: auto; margin: 4px 0; }
 .landing-chart-svg .landing-chart-value { fill: var(--green); font-weight: 700; }
 .landing-chart-mark { fill: var(--green); }
 .landing-chart-line { fill: none; stroke: var(--green); stroke-width: 2; }
+.landing-chart-entry { cursor: help; }
+.landing-chart-entry:focus-visible .landing-chart-mark { stroke: var(--ink); stroke-width: 2; }
 @media (max-width: 1000px) {
-  .landing-charts { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .landing-charts { grid-template-columns: 1fr; }
   .landing-blurb { grid-column: 1 / -1; padding: 0; }
 }
-@media (max-width: 760px) { .landing-charts { grid-template-columns: 1fr; } }
