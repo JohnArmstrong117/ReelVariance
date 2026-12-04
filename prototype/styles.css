@@ -134,6 +134,8 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 #explore-view .sample { grid-area: sample; margin: 7px 0 0; padding: 0 0 12px; }
 #explore-view .film-charts { grid-area: charts; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 @media(max-width:950px) { #explore-view .film-charts { grid-template-columns: minmax(0, 1fr); } }
+#explore-view .film-score-comparison { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+#explore-view .film-score-comparison svg { max-width: 690px; }
 #explore-view .hist-title { margin: 5px 0 0; font-size: 10px; }
 #explore-view .histogram { max-width: none; width: 100%; margin: 0; }
 #explore-view .histogram svg { display: block; width: 100%; max-width: 510px; height: auto; }

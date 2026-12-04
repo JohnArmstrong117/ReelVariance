@@ -47,6 +47,48 @@
     }).join('');
     return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: Scored IMDb review counts by submission year"><text x="8" y="15">Scored IMDb reviews</text>${ticks}${bars}</svg></div>`;
   }
+  function scoreDistribution({ heading, genre, score, scores, min, max, binWidth }) {
+    const title = `<p class="hist-title">${heading.toUpperCase()} ACROSS ${escape(genre.toUpperCase())} FILMS</p>`;
+    if (!Number.isFinite(score)) return title + `<p class="hint">No ${heading.toLowerCase()} is available for this film.</p>`;
+    const bins = Array.from({ length: Math.round((max - min) / binWidth) }, () => 0);
+    scores.forEach(value => {
+      const index = Math.min(bins.length - 1, Math.floor((value - min) / binWidth));
+      bins[index]++;
+    });
+    const left = 40, bottom = 134, height = 108, plotWidth = 410;
+    const x = value => left + (value - min) / (max - min) * plotWidth;
+    const barWidth = plotWidth / bins.length;
+    const countStep = Math.max(1, Math.ceil(Math.max(...bins) / 3));
+    const ticks = [0, 1, 2, 3].map(i => {
+      const y = bottom - i * height / 3;
+      return `<line x1="${left}" x2="${left + plotWidth}" y1="${y}" y2="${y}" stroke="#e0e7db"/><text x="${left - 6}" y="${y + 4}" text-anchor="end">${number(i * countStep)}</text>`;
+    }).join('');
+    const bars = bins.map((count, index) => {
+      const start = min + index * binWidth;
+      const barHeight = count / (3 * countStep) * height;
+      return `<rect x="${x(start)}" y="${bottom - barHeight}" width="${barWidth - 1}" height="${barHeight}" fill="#62856a"><title>${Number(start.toFixed(2))} to ${Number((start + binWidth).toFixed(2))}: ${number(count)} films</title></rect>`;
+    }).join('');
+    const labels = Array.from({ length: 5 }, (_, i) => {
+      const value = min + i * (max - min) / 4;
+      return `<text x="${x(value)}" y="150" text-anchor="middle">${Number(value.toFixed(2))}</text>`;
+    }).join('');
+    const lower = scores.filter(value => value < score).length;
+    const share = (lower / scores.length * 100).toFixed(1);
+    const marker = x(score);
+    return `${title}<p class="hint"><strong>Selected film · ${metric(score)}</strong> · ${share}% of ${number(scores.length)} comparable films scored lower.</p><div class="histogram"><svg viewBox="0 0 480 175" role="img" aria-label="${heading} distribution for ${escape(genre)} films. Selected score: ${metric(score)}."><text x="${left}" y="15">Films</text>${ticks}${bars}<line x1="${marker}" x2="${marker}" y1="21" y2="${bottom}" stroke="#9b482a" stroke-width="2"/><circle cx="${marker}" cy="21" r="4" fill="#9b482a"/>${labels}<text x="245" y="169" text-anchor="middle">${heading}</text></svg></div>`;
+  }
+
+  function filmScoreComparison(movie) {
+    const [genre] = movie.genres;
+    if (!genre) return "";
+    const peers = movies.filter(candidate => candidate.genres.includes(genre));
+    const controversy = peers.map(candidate => controversyScore(candidate.variance)).filter(Number.isFinite);
+    const min = controversy.length ? Math.floor(Math.min(...controversy)) : 0;
+    const max = Math.max(min + 1, Math.ceil(Math.max(...controversy)));
+    const chart = scoreDistribution({ heading: "Controversy Score", genre, score: controversyScore(movie.variance), scores: controversy, min, max, binWidth: 0.5 });
+    return `<div class="film-score-comparison">${chart}</div>`;
+  }
+
   function posterImage(movie, className, alt) {
     if (movie.poster) return `<img class="${className}" src="${escape(movie.poster)}" alt="${escape(alt)}" loading="lazy">`;
     return `<span class="${className} poster-missing" aria-hidden="true"></span>`;
@@ -54,7 +96,7 @@
   function moviePanel(movie) {
     const checked = state.comparison.includes(movie.id);
     const year = movie.year == null ? 'Year unknown' : movie.year;
-    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><div class="film-charts"><div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</div><div><p class="hist-title">IMDb REVIEWS OVER TIME</p>${filmReviewsOverTime(movie)}</div></div><button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
+    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><div class="film-charts"><div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</div><div><p class="hist-title">IMDb REVIEWS OVER TIME</p>${filmReviewsOverTime(movie)}</div>${filmScoreComparison(movie)}</div><button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
   }
   function bindComparisonButtons(container) {
     container.querySelectorAll('.compare-toggle').forEach(button => button.addEventListener('click', () => toggleComparison(Number(button.dataset.id))));
