@@ -130,6 +130,7 @@
       };
     });
     const genreOrder = [...new Set(enriched.flatMap(movie => movie.genres))].sort();
+    const reviewMovieIds = Object.keys(language.movies).map(Number).filter(Number.isInteger).sort((a, b) => a - b);
     function genreColor(genre) {
       const index = genreOrder.indexOf(genre);
       return GENRE_COLORS[(index < 0 ? 0 : index) % GENRE_COLORS.length];
@@ -245,6 +246,7 @@
       genreColor,
       sentimentColor,
       reviewWords,
+      reviewMovieIds,
       controversySeries,
       profitByRating,
       profitByGenre,

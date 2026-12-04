@@ -273,26 +273,34 @@ def review_sentiment(review_iter_factory, imdb_to_movie: dict[str, int]) -> dict
     }
 
 
-def prune_language(words, language_movies, movie_genres, per_slice=30):
+def prune_language(words, language_movies, movie_genres, per_slice=30, per_movie=30):
     """Keep words that can appear in a top-word cloud, with exact counts.
 
     The page shows 24 words. For each genre, each star rating, each genre-rating
     pair, and the whole catalog, the ``per_slice`` most common words are kept.
-    A multi-genre selection can still miss a word that is outside that cutoff
-    in every selected genre. Counts for the words that remain are exact.
+    Each film also keeps its own ``per_movie`` most common words, summed across
+    star ratings, so a single-film cloud is not limited to the shared vocabulary.
+    Those film-only words stay on that film. A multi-genre selection can still
+    miss a word that is outside the slice cutoff in every selected genre and
+    outside each selected film's own list. Counts for the words that remain are
+    exact, and each kept word still stores one triple per star rating.
     """
     global_counts = Counter()
     by_rating = {}
     by_genre = {}
     by_genre_rating = {}
+    movie_counts = {}
     for movie_id, triples in language_movies.items():
         genres = movie_genres.get(int(movie_id), [])
+        counts = Counter()
         for word_index, rating, count in triples:
             global_counts[word_index] += count
+            counts[word_index] += count
             by_rating.setdefault(rating, Counter())[word_index] += count
             for genre in genres:
                 by_genre.setdefault(genre, Counter())[word_index] += count
                 by_genre_rating.setdefault((genre, rating), Counter())[word_index] += count
+        movie_counts[movie_id] = counts
     keep = set()
 
     def take(counter):
@@ -305,12 +313,20 @@ def prune_language(words, language_movies, movie_genres, per_slice=30):
         take(counter)
     for counter in by_genre_rating.values():
         take(counter)
-    ordered = [index for index in range(len(words)) if index in keep]
+    movie_keep = {
+        movie_id: {word_index for word_index, _count in counts.most_common(per_movie)} if per_movie else set()
+        for movie_id, counts in movie_counts.items()
+    }
+    kept_indexes = set(keep)
+    for extra in movie_keep.values():
+        kept_indexes.update(extra)
+    ordered = [index for index in range(len(words)) if index in kept_indexes]
     remap = {old: new for new, old in enumerate(ordered)}
     kept_words = [words[index] for index in ordered]
     kept_movies = {}
     for movie_id, triples in language_movies.items():
-        compact = [[remap[word_index], rating, count] for word_index, rating, count in triples if word_index in remap]
+        allowed = keep | movie_keep.get(movie_id, set())
+        compact = [[remap[word_index], rating, count] for word_index, rating, count in triples if word_index in allowed]
         if compact:
             kept_movies[movie_id] = compact
     return kept_words, kept_movies

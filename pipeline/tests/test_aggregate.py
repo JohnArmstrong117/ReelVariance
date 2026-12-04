@@ -121,9 +121,25 @@ class AggregateTests(unittest.TestCase):
             {"1": [[0, 1, 1], [1, 1, 50]]},
             {1: ["Horror"]},
             per_slice=1,
+            per_movie=0,
         )
         self.assertEqual(words, ["common"])
         self.assertEqual(movies, {"1": [[0, 1, 50]]})
+
+    def test_prune_keeps_a_films_own_top_word(self):
+        words, movies = prune_language(
+            ["shared", "distinctive"],
+            {
+                "1": [[0, 5.0, 5], [1, 4.5, 80]],
+                "2": [[0, 5.0, 100]],
+            },
+            {1: ["Comedy"], 2: ["Drama"]},
+            per_slice=1,
+            per_movie=1,
+        )
+        self.assertEqual(words, ["shared", "distinctive"])
+        self.assertEqual(movies["1"], [[0, 5.0, 5], [1, 4.5, 80]])
+        self.assertEqual(movies["2"], [[0, 5.0, 100]])
 
     def test_movie_records_drop_incomplete_histograms(self):
         lifetime = {1: [0, 0, 0, 0, 0, 0, 0, 0, 0, 3]}

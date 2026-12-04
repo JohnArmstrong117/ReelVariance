@@ -124,6 +124,9 @@ test('review words follow star ratings and count a multi-genre film once', () =>
   assert.ok(Math.abs(horror[0].meanStars - 10 / 6) < 1e-9);
   // hilarious: 4 mentions at 4.5 stars and 1 at 1 star -> 19 / 5
   assert.ok(Math.abs(all.find(row => row.word === 'hilarious').meanStars - 3.8) < 1e-9);
+  const oneFilm = inline.reviewWords(inline.movies.filter(movie => movie.id === 1), {});
+  assert.deepEqual(oneFilm.map(row => row.word), ['dread']);
+  assert.deepEqual(inline.reviewMovieIds, [1, 2]);
 });
 
 test('genre sentiment weights films equally and skips thinly reviewed films', () => {
@@ -220,6 +223,7 @@ test('catalog invariants hold for the generated MovieLens file', () => {
   assert.ok(words.every(word => word.meanStars >= 0.5 && word.meanStars <= 5));
   const horror = real.reviewWords(real.movies, { genres: ['Horror'], stars: 1 });
   assert.ok(horror.length > 0);
+  assert.deepEqual(real.reviewMovieIds, Object.keys(catalog.language.movies).map(Number).sort((a, b) => a - b));
   const onlyHalfStars = Object.values(catalog.language.movies).every(triples => triples.every(([, stars]) => stars >= 0.5 && stars <= 5 && Number.isInteger(stars * 2)));
   assert.ok(onlyHalfStars, 'review ratings should be half-star values from 0.5 to 5');
   const withSentiment = catalog.movies.filter(movie => movie.sentiment);

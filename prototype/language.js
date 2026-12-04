@@ -1,6 +1,6 @@
 /* Language of Reviews: precomputed IMDb word counts and horizontal frequency bars. */
 (() => {
-  const { movies, reviewWords, sentimentColor } = window.ReelData;
+  const { movies, reviewWords, reviewMovieIds, sentimentColor } = window.ReelData;
   const $ = id => document.getElementById(id);
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const number = n => n.toLocaleString('en-US');
@@ -10,8 +10,12 @@
   const ratingSteps = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
   const starText = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
   const stars1 = n => n.toFixed(1);
+  const reviewIds = new Set(reviewMovieIds);
+  const filmsWithWords = movies.filter(movie => reviewIds.has(movie.id)).sort((a, b) => a.title.localeCompare(b.title) || a.id - b.id);
+  const MATCH_CAP = 8;
   let selectedWord = null;
   let selectedGenres = new Set();
+  let selectedFilms = new Set();
   let ratingIndex = RATING_ALL;
   const measure = (() => {
     const canvas = document.createElement('canvas');
@@ -92,7 +96,8 @@
     const ticks = [0, Math.round(max / 2), max];
     const bars = display.map(row => {
       const active = selectedWord === row.word;
-      return `<button type="button" class="genre-bar language-word-bar ${active ? 'chosen' : ''}" data-word="${esc(row.word)}" aria-pressed="${active}" title="${esc(row.word)} · average ${stars1(row.meanStars)} stars" style="--genre-color:${sentimentColor(row.meanStars)}"><span>${esc(row.word)}<small>${esc(row.genre)}</small></span><span class="bar-track"><i style="width:${row.count / max * 100}%"></i></span><strong>${number(row.count)}</strong></button>`;
+      const genreLabel = selectedFilms.size === 1 ? '' : `<small>${esc(row.genre)}</small>`;
+      return `<button type="button" class="genre-bar language-word-bar ${active ? 'chosen' : ''}" data-word="${esc(row.word)}" aria-pressed="${active}" title="${esc(row.word)} · average ${stars1(row.meanStars)} stars" style="--genre-color:${sentimentColor(row.meanStars)}"><span>${esc(row.word)}${genreLabel}</span><span class="bar-track"><i style="width:${row.count / max * 100}%"></i></span><strong>${number(row.count)}</strong></button>`;
     }).join('');
     return `<div class="genre-bars language-word-bars">${bars}<div class="bar-axis language-bar-axis"><span>${ticks[0]}</span><span>${number(ticks[1])}</span><span>${number(ticks[2])}</span></div></div>`;
   }
@@ -165,15 +170,71 @@
     }
   }
 
+  function selectedFilmList() {
+    return [...selectedFilms].map(id => movies.find(movie => movie.id === id)).filter(Boolean);
+  }
+
+  function filmQuery() {
+    return $('language-film-search').value.trim().toLowerCase();
+  }
+
+  function filmMatches() {
+    const query = filmQuery();
+    if (!query) return [];
+    return filmsWithWords.filter(movie => !selectedFilms.has(movie.id) && movie.title.toLowerCase().includes(query)).slice(0, MATCH_CAP);
+  }
+
+  function syncCaptions() {
+    const chosen = selectedFilmList();
+    const cloud = $('language-cloud-caption');
+    const bars = $('language-bars-caption');
+    const color = 'Color shows sentiment: the average star rating of the reviews that use the word, from orange (1 star) to blue (5 stars).';
+    if (chosen.length === 1) {
+      cloud.textContent = `Larger words appear more often in reviews of ${chosen[0].title}. ${color}`;
+      bars.textContent = `The same words from reviews of ${chosen[0].title}, ranked by how often they appear. Bar color uses the same sentiment scale.`;
+    } else if (chosen.length > 1) {
+      cloud.textContent = `Larger words appear more often in reviews of the ${chosen.length} selected films. ${color}`;
+      bars.textContent = `The same words from the ${chosen.length} selected films, ranked by how often they appear. Bar color uses the same sentiment scale; the small text under each word is the genre with the most mentions.`;
+    } else {
+      cloud.textContent = `Larger words appear more often in the filtered reviews. ${color}`;
+      bars.textContent = 'The same words, ranked by how often they appear. Bar color uses the same sentiment scale; the small text under each word is the genre with the most mentions.';
+    }
+  }
+
+  function renderFilmSearch() {
+    const matches = filmMatches();
+    const box = $('language-film-matches');
+    const input = $('language-film-search');
+    const open = matches.length > 0 && (document.activeElement === input || box.contains(document.activeElement));
+    box.hidden = !open;
+    input.setAttribute('aria-expanded', String(open));
+    box.innerHTML = matches.map(movie => `<button type="button" class="language-film-match" role="option" data-id="${movie.id}">${esc(movie.title)}<small>${movie.year || '—'}</small></button>`).join('');
+    $('language-film-chips').innerHTML = selectedFilmList().map(movie => `<span class="language-film-chip">${esc(movie.title)}<button type="button" data-remove-film="${movie.id}" aria-label="Remove ${esc(movie.title)}">×</button></span>`).join('');
+  }
+
+  function addFilm(id) {
+    if (!reviewIds.has(id) || selectedFilms.has(id)) return;
+    selectedFilms.add(id);
+    selectedWord = null;
+    $('language-film-search').value = '';
+    render();
+  }
+
   function render() {
     const genresFilter = [...selectedGenres];
     const stars = currentStars();
-    const rows = reviewWords(movies, { genres: genresFilter, stars });
+    const pool = selectedFilms.size ? movies.filter(movie => selectedFilms.has(movie.id)) : movies;
+    const rows = reviewWords(pool, { genres: genresFilter, stars });
     if (selectedWord && !rows.some(row => row.word === selectedWord)) selectedWord = null;
+    $('language-empty').textContent = selectedFilms.size
+      ? 'No words match these films and filters. A film outside the chosen genres contributes no words. Try a different rating or reset the filters.'
+      : 'No words match these filters. Try a different rating or reset the filters.';
     $('language-empty').hidden = rows.length > 0;
     $('language-tip').hidden = $('language-charts').hidden = rows.length === 0;
     $('language-cloud').innerHTML = rows.length ? cloudSvg(rows) + legend() : '';
     $('language-bars').innerHTML = rows.length ? wordBars(rows) : '';
+    syncCaptions();
+    renderFilmSearch();
     syncGenreButtons();
     syncRatingUi();
   }
@@ -201,12 +262,44 @@
     render();
   });
 
+  $('language-film-search').addEventListener('input', () => renderFilmSearch());
+  $('language-film-search').addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const match = filmMatches()[0];
+    if (!match) return;
+    event.preventDefault();
+    addFilm(match.id);
+  });
+  $('language-film-search').addEventListener('blur', () => {
+    setTimeout(() => {
+      if ($('language-film-matches').contains(document.activeElement)) return;
+      $('language-film-matches').hidden = true;
+      $('language-film-search').setAttribute('aria-expanded', 'false');
+    }, 150);
+  });
+  $('language-film-search').addEventListener('focus', () => renderFilmSearch());
+  $('language-film-matches').addEventListener('click', event => {
+    const button = event.target.closest('[data-id]');
+    if (!button) return;
+    addFilm(Number(button.dataset.id));
+    $('language-film-search').focus();
+  });
+  $('language-film-chips').addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-film]');
+    if (!button) return;
+    selectedFilms.delete(Number(button.dataset.removeFilm));
+    selectedWord = null;
+    render();
+  });
+
   bindSelection($('language-cloud'), 'cloud');
   bindSelection($('language-bars'), 'bars');
   $('language-reset').addEventListener('click', () => {
     selectedGenres = new Set();
+    selectedFilms = new Set();
     ratingIndex = RATING_ALL;
     selectedWord = null;
+    $('language-film-search').value = '';
     render();
   });
   render();
