@@ -3,7 +3,9 @@
   const { movies, filterMovies, meta, controversyScore } = window.ReelData;
   const $ = id => document.getElementById(id);
   const LIST_CAP = 150;
-  const state = { selected: null, comparison: [null, null], search: '', genre: 'all', minimum: 1000, sort: 'variance' };
+  const exampleFilm = id => movies.find(movie => movie.id === id)?.id ?? null;
+  let openedComparison = false;
+  const state = { selected: exampleFilm(1), comparison: [null, null], search: '', genre: 'all', minimum: 1000, sort: 'variance' };
   const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const number = n => n.toLocaleString('en-US');
   const metric = n => n === null ? '—' : n.toFixed(2);
@@ -55,27 +57,27 @@
       const index = Math.min(bins.length - 1, Math.floor((value - min) / binWidth));
       bins[index]++;
     });
-    const left = 40, bottom = 134, height = 108, plotWidth = 410;
+    const left = 10, bottom = 134, height = 108, plotWidth = 86;
     const x = value => left + (value - min) / (max - min) * plotWidth;
     const barWidth = plotWidth / bins.length;
     const countStep = Math.max(1, Math.ceil(Math.max(...bins) / 3));
     const ticks = [0, 1, 2, 3].map(i => {
       const y = bottom - i * height / 3;
-      return `<line x1="${left}" x2="${left + plotWidth}" y1="${y}" y2="${y}" stroke="#e0e7db"/><text x="${left - 6}" y="${y + 4}" text-anchor="end">${number(i * countStep)}</text>`;
+      return `<line x1="${left}%" x2="${left + plotWidth}%" y1="${y}" y2="${y}" stroke="#e0e7db"/><text x="${left - 1}%" y="${y + 4}" text-anchor="end">${number(i * countStep)}</text>`;
     }).join('');
     const bars = bins.map((count, index) => {
       const start = min + index * binWidth;
       const barHeight = count / (3 * countStep) * height;
-      return `<rect x="${x(start)}" y="${bottom - barHeight}" width="${barWidth - 1}" height="${barHeight}" fill="#62856a"><title>${Number(start.toFixed(2))} to ${Number((start + binWidth).toFixed(2))}: ${number(count)} films</title></rect>`;
+      return `<rect x="${x(start)}%" y="${bottom - barHeight}" width="${barWidth * 0.95}%" height="${barHeight}" fill="#62856a"><title>${Number(start.toFixed(2))} to ${Number((start + binWidth).toFixed(2))}: ${number(count)} films</title></rect>`;
     }).join('');
     const labels = Array.from({ length: 5 }, (_, i) => {
       const value = min + i * (max - min) / 4;
-      return `<text x="${x(value)}" y="150" text-anchor="middle">${Number(value.toFixed(2))}</text>`;
+      return `<text x="${x(value)}%" y="150" text-anchor="middle">${Number(value.toFixed(2))}</text>`;
     }).join('');
     const lower = scores.filter(value => value < score).length;
     const share = (lower / scores.length * 100).toFixed(1);
     const marker = x(score);
-    return `${title}<p class="hint"><strong>Selected film · ${metric(score)}</strong> · ${share}% of ${number(scores.length)} comparable films scored lower.</p><div class="histogram"><svg viewBox="0 0 480 175" role="img" aria-label="${heading} distribution for ${escape(genre)} films. Selected score: ${metric(score)}."><text x="${left}" y="15">Films</text>${ticks}${bars}<line x1="${marker}" x2="${marker}" y1="21" y2="${bottom}" stroke="#9b482a" stroke-width="2"/><circle cx="${marker}" cy="21" r="4" fill="#9b482a"/>${labels}<text x="245" y="169" text-anchor="middle">${heading}</text></svg></div>`;
+    return `${title}<p class="hint"><strong>Selected film · ${metric(score)}</strong> · ${share}% of ${number(scores.length)} comparable films scored lower.</p><div class="histogram"><svg width="100%" height="175" role="img" aria-label="${heading} distribution for ${escape(genre)} films. Selected score: ${metric(score)}."><text x="${left}%" y="15">Films</text>${ticks}${bars}<line x1="${marker}%" x2="${marker}%" y1="21" y2="${bottom}" stroke="#9b482a" stroke-width="2"/><circle cx="${marker}%" cy="21" r="4" fill="#9b482a"/>${labels}<text x="53%" y="169" text-anchor="middle">${heading}</text></svg></div>`;
   }
 
   function filmScoreComparison(movie) {
@@ -119,6 +121,10 @@
     const items = filterMovies(movies, state);
     if (!items.some(m => m.id === state.selected)) state.selected = items[0]?.id ?? null;
     const visible = items.slice(0, LIST_CAP);
+    if (state.selected !== null && !visible.some(movie => movie.id === state.selected)) {
+      visible.pop();
+      visible.unshift(items.find(movie => movie.id === state.selected));
+    }
     $('result-count').textContent = items.length > visible.length ? `Showing ${visible.length} of ${items.length} films` : `${items.length} of ${movies.length} films`;
     $('minimum-value').value = number(state.minimum);
     $('film-list').innerHTML = visible.length ? visible.map(m => `<div class="film-row ${m.id === state.selected ? 'selected' : ''}">${posterImage(m, 'swatch poster-thumb', '')}<button class="film-select" data-id="${m.id}" aria-pressed="${m.id === state.selected}"><strong>${escape(m.title)}</strong><small>${m.year || '—'} · ${escape(m.genres[0] || 'Unlisted')} · ${number(m.count)} ratings</small></button><div class="film-stat">${metric(controversyScore(m.variance))}<small>CONTROVERSY SCORE</small></div></div>`).join('') : '<div class="empty">No films match your lens. Try another title, lower the minimum ratings, or use Reset.</div>';
@@ -199,7 +205,14 @@
     ['overview', 'explore', 'compare', 'language', 'controversy', 'sentiment', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
     document.querySelector('.compare-tray').hidden = view !== 'explore';
     document.querySelectorAll('[data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view); button.setAttribute('aria-pressed', String(button.dataset.view === view)); });
-    if (view === 'compare') renderComparison();
+    if (view === 'compare') {
+      if (!openedComparison && state.comparison.every(id => id === null)) {
+        state.comparison = [exampleFilm(1), exampleFilm(2)];
+        renderDetail();
+      }
+      openedComparison = true;
+      renderComparison();
+    }
   }
   const genres = [...new Set(movies.flatMap(movie => movie.genres))].sort();
   genres.forEach(genre => $('genre').add(new Option(genre, genre)));
