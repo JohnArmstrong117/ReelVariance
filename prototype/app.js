@@ -179,40 +179,53 @@
       const value = scores.length ? (scores[mid] + scores[Math.floor((scores.length - 1) / 2)]) / 2 : null;
       return { label, value: controversyScore(value), count: scores.length };
     });
-    function chart(target, rows, { max, ticks, title, unit, countLabel, bars }) {
-      const left = 42;
-      const right = bars ? left + 64 * rows.length : 398;
-      const width = right + 12;
-      const step = (right - left) / rows.length;
-      const bottom = 194;
-      const y = value => bottom - value / max * 164;
-      const x = i => left + step * (i + 0.5);
-      const grid = ticks.map(tick =>
-        `<line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/><text x="34" y="${y(tick) + 4}" text-anchor="end">${tick}</text>`).join('');
-      const line = bars ? '' : `<polyline class="landing-chart-line" points="${rows.map((row, i) => `${x(i)},${y(row.value)}`).join(' ')}"/>`;
-      const marks = rows.map(({ label, value, count }, i) => {
-        const cx = x(i);
-        const plotted = value === null ? '' : bars
-          ? `<rect class="landing-chart-mark" x="${cx - 17}" y="${y(value)}" width="34" height="${bottom - y(value)}" rx="3"/>`
-          : `<circle class="landing-chart-mark" cx="${cx}" cy="${y(value)}" r="5"/>`;
-        const entryType = countLabel.endsWith('s') ? countLabel.slice(0, -1) : countLabel;
-        const entryCount = `${number(count)} ${entryType} ${count === 1 ? 'entry' : 'entries'}`;
-        const description = `${label}: ${value === null ? 'no data' : value.toFixed(2)}; ${entryCount}`;
-        return `<g class="landing-chart-entry" tabindex="0" role="img" aria-label="${escape(description)}">
-          <title>${escape(label)}: ${entryCount}</title>${plotted}
-          <text class="landing-chart-value" x="${cx}" y="${value === null ? bottom - 9 : y(value) - 10}">${value === null ? 'No data' : value.toFixed(2)}</text>
-          <text x="${cx}" y="213">${escape(label)}</text></g>`;
-      }).join('');
-      const description = rows.map(({ label, value, count }) =>
-        `${label}, ${value === null ? 'no data' : value.toFixed(2)} (${number(count)} ${countLabel})`).join('; ');
-      $(target).innerHTML = `<svg class="landing-chart-svg" viewBox="0 0 ${width} 241" role="img" aria-label="${escape(title)}">
-        <desc>${escape(description)}</desc>
-        <text x="${left}" y="16">${unit}</text><g class="landing-chart-grid">${grid}</g>${line}<g text-anchor="middle">${marks}</g>
-      </svg>`;
+    function chart(target, rows, { max, ticks, title, countLabel, bars }) {
+      const element = $(target);
+      let renderedWidth = 0;
+      let renderedHeight = 0;
+      const render = () => {
+        const width = Math.max(420, Math.round(element.clientWidth));
+        const height = Math.max(164, Math.round(element.clientHeight));
+        if (width === renderedWidth && height === renderedHeight) return;
+        renderedWidth = width;
+        renderedHeight = height;
+        const left = 37;
+        const right = width - 24;
+        const top = 28;
+        const bottom = height - 29;
+        const step = (right - left) / rows.length;
+        const y = value => bottom - value / max * (bottom - top);
+        const x = i => left + step * (i + 0.5);
+        const barWidth = Math.min(42, step * .55);
+        const grid = ticks.map(tick =>
+          `<line x1="${left}" x2="${right}" y1="${y(tick)}" y2="${y(tick)}"/><text x="${left - 9}" y="${y(tick) + 4}" text-anchor="end">${tick}</text>`).join('');
+        const line = bars ? '' : `<polyline class="landing-chart-line" points="${rows.map((row, i) => `${x(i)},${y(row.value)}`).join(' ')}"/>`;
+        const marks = rows.map(({ label, value, count }, i) => {
+          const cx = x(i);
+          const plotted = value === null ? '' : bars
+            ? `<rect class="landing-chart-mark" x="${cx - barWidth / 2}" y="${y(value)}" width="${barWidth}" height="${bottom - y(value)}" rx="3"/>`
+            : `<circle class="landing-chart-mark" cx="${cx}" cy="${y(value)}" r="5"/>`;
+          const entryType = countLabel.endsWith('s') ? countLabel.slice(0, -1) : countLabel;
+          const entryCount = `${number(count)} ${entryType} ${count === 1 ? 'entry' : 'entries'}`;
+          const description = `${label}: ${value === null ? 'no data' : value.toFixed(2)}; ${entryCount}`;
+          return `<g class="landing-chart-entry" tabindex="0" role="img" aria-label="${escape(description)}">
+            <title>${escape(label)}: ${entryCount}</title>${plotted}
+            <text class="landing-chart-value" x="${cx}" y="${value === null ? bottom - 9 : y(value) - 10}">${value === null ? 'No data' : value.toFixed(2)}</text>
+            <text x="${cx}" y="${height - 9}">${escape(label)}</text></g>`;
+        }).join('');
+        const description = rows.map(({ label, value, count }) =>
+          `${label}, ${value === null ? 'no data' : value.toFixed(2)} (${number(count)} ${countLabel})`).join('; ');
+        element.innerHTML = `<svg class="landing-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(title)}">
+          <desc>${escape(description)}</desc>
+          <g class="landing-chart-grid">${grid}</g>${line}<g text-anchor="middle">${marks}</g>
+        </svg>`;
+      };
+      render();
+      window.addEventListener('resize', render);
     }
     chart('landing-controversy', controversy, {
       max: 5, ticks: [0, 1, 2, 3, 4, 5], title: 'Median Controversy Score by average film rating',
-      unit: 'Controversy Score', countLabel: 'films', bars: true
+      countLabel: 'films', bars: true
     });
   }
   renderLandingCharts();

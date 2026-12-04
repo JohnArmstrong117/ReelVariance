@@ -203,6 +203,8 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .overview-svg { display: block; width: 100%; height: 164px; }
 .overview-svg.violin-svg { height: auto; }
 :is(.overview-svg, .landing-chart-svg) text { font: 13px Arial, sans-serif; fill: var(--muted); }
+.landing-chart-grid text { font-size: 11px; }
+.landing-chart-entry > text:not(.landing-chart-value) { font-size: 12px; }
 .overview-svg .grid-line, .landing-chart-grid line { stroke: #e4e9e0; stroke-dasharray: 3 4; }
 .genre-mark { cursor: pointer; }
 .is-muted { opacity: .25; }
@@ -330,6 +332,7 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
   .language-rating-ticks span:nth-child(even):not(.is-all) { opacity: 0; }
   :is(.overview-grid, .language-grid, .landing-charts) .chart-card { padding: 12px; }
   .overview-svg { min-width: 420px; }
+  .landing-chart-svg { min-width: 420px; }
   .language-cloud { height: 260px; }
   .language-word-bar { grid-template-columns: 90px 1fr 42px; }
   .language-bar-axis { margin-left: 99px; }
@@ -357,12 +360,14 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .landing-blurb h3 { margin: 0 0 10px; }
 .landing-blurb p { margin: 0; }
 .landing-blurb p + h3 { margin-top: 18px; }
-.landing-chart-svg { display: block; width: 100%; height: auto; margin: 4px 0; }
-.landing-chart-svg .landing-chart-value { fill: var(--green); font-weight: 700; }
+.landing-charts > .chart-card { display: flex; flex-direction: column; }
+.landing-chart-svg { display: block; flex: 1; width: 100%; height: 100%; min-height: 164px; }
+.landing-chart-svg .landing-chart-value { font: 15px var(--serif); fill: var(--green); }
 .landing-chart-mark { fill: var(--green); }
 .landing-chart-line { fill: none; stroke: var(--green); stroke-width: 2; }
 .landing-chart-entry { cursor: help; }
 .landing-chart-entry:focus-visible .landing-chart-mark { stroke: var(--ink); stroke-width: 2; }
+#landing-controversy { display: flex; flex: 1; min-width: 0; min-height: 164px; overflow-x: auto; }
 @media (max-width: 1000px) {
   .landing-charts { grid-template-columns: 1fr; }
   .landing-blurb { grid-column: 1 / -1; padding: 0; }
