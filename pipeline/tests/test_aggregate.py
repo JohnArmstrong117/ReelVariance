@@ -116,7 +116,8 @@ class AggregateTests(unittest.TestCase):
         result = review_sentiment(lambda: iter(reviews), {"tt0114709": 1})
         self.assertEqual(result[1]["reviews"], 2)
         self.assertEqual(result[1]["mean"], 0.2)
-        self.assertEqual(result[1]["years"], [[2001, 1, 0.9], [2004, 1, -0.5]])
+        # Each score has one review here, so every review matches its expectation: gap 0.
+        self.assertEqual(result[1]["years"], [[2001, 1, 0.9, 0.0], [2004, 1, -0.5, 0.0]])
 
     def test_sentiment_gap_compares_text_with_reviews_at_the_same_score(self):
         reviews = [
@@ -130,6 +131,18 @@ class AggregateTests(unittest.TestCase):
         self.assertEqual(result[2]["gap"], -0.2)
         self.assertEqual(result[2]["reviews"], 2)
         self.assertEqual(result[2]["years"], [])
+
+    def test_sentiment_gap_is_also_kept_for_each_review_year(self):
+        reviews = [
+            # At 8/10 the linked average is 0.5.
+            {"movie_id": "tt0000001", "rating": "8", "review_date": "1 May 2001", "review_sentiment_score": 0.8},
+            {"movie_id": "tt0000001", "rating": "8", "review_date": "2 May 2005", "review_sentiment_score": 0.2},
+            {"movie_id": "tt0000001", "rating": "nope", "review_date": "3 May 2005", "review_sentiment_score": 0.6},
+            {"movie_id": "tt0000001", "rating": "nope", "review_date": "4 May 2009", "review_sentiment_score": 0.1},
+        ]
+        result = review_sentiment(lambda: iter(reviews), {"tt0000001": 1})
+        # 2005 averages both reviews for the mean but only the rated one for the gap; 2009 has no rated review.
+        self.assertEqual(result[1]["years"], [[2001, 1, 0.8, 0.3], [2005, 2, 0.4, -0.3], [2009, 1, 0.1, None]])
 
     def test_review_year_reads_imdb_dates(self):
         self.assertEqual(review_year("10 February 2006"), 2006)

@@ -81,21 +81,25 @@
   }
   // Review sentiment per genre and review-year period. Reviews are pooled within a period, so busy
   // films weigh more there. Periods with fewer than minPointReviews reviews get sentiment null.
+  // gap is the pooled sentiment gap for the same period (kinder or harsher than the stars predict),
+  // weighted by each film-year's review count; null under the same threshold or when the catalog has no yearly gap.
   // year is the first review year in the period and last the final one.
   function genreSentimentTimeline(items, { minReviews = 20, width = 1, minPointReviews = 300 } = {}) {
     const scored = items.filter(m => m.sentiment && m.sentiment.reviews >= minReviews && Array.isArray(m.sentiment.years));
     return [...new Set(scored.flatMap(m => m.genres))].sort().map(genre => {
       const groups = new Map();
-      scored.filter(m => m.genres.includes(genre)).forEach(movie => movie.sentiment.years.forEach(([year, reviews, mean]) => {
+      scored.filter(m => m.genres.includes(genre)).forEach(movie => movie.sentiment.years.forEach(([year, reviews, mean, gap]) => {
         const key = width === 1 ? year : Math.floor(year / width) * width;
-        if (!groups.has(key)) groups.set(key, { first: year, last: year, reviews: 0, total: 0, films: new Set() });
+        if (!groups.has(key)) groups.set(key, { first: year, last: year, reviews: 0, total: 0, gapReviews: 0, gapTotal: 0, films: new Set() });
         const group = groups.get(key);
         group.first = Math.min(group.first, year); group.last = Math.max(group.last, year);
         group.reviews += reviews; group.total += reviews * mean; group.films.add(movie.id);
+        if (Number.isFinite(gap)) { group.gapReviews += reviews; group.gapTotal += reviews * gap; }
       }));
       const rows = [...groups.values()].sort((a, b) => a.first - b.first).map(group => ({
         year: group.first, last: group.last, reviews: group.reviews, films: group.films.size,
-        sentiment: group.reviews >= minPointReviews ? group.total / group.reviews : null
+        sentiment: group.reviews >= minPointReviews ? group.total / group.reviews : null,
+        gap: group.gapReviews >= minPointReviews ? group.gapTotal / group.gapReviews : null
       }));
       return { genre, rows };
     });

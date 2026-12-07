@@ -117,6 +117,20 @@
     $('film-list').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
     if (window.innerWidth <= 700) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // Lets other tabs open a film here. Explore filters are cleared so the film is always listed.
+  function openFilm(id) {
+    const movie = movies.find(m => m.id === id);
+    if (!movie) return;
+    Object.assign(state, { search: '', genre: 'all', minimum: 1000, selected: id });
+    ['search', 'genre', 'minimum'].forEach(key => $(key).value = state[key]);
+    showView('explore');
+    renderExplore();
+    $('film-list').scrollTop = 0;
+    window.scrollTo({ top: 0 });
+    $('film-list').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+    announce(`Opened ${movie.title} in Explore a film.`);
+  }
+  window.ReelApp = { openFilm };
   function renderExplore() {
     const items = filterMovies(movies, state);
     if (!items.some(m => m.id === state.selected)) state.selected = items[0]?.id ?? null;

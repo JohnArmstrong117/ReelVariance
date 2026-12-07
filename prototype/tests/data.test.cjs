@@ -151,9 +151,9 @@ test('sentiment gap and timeline follow the per-film review data', () => {
   const scored = createReelData({
     movies: [
       { id: 1, title: 'Kind', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
-        sentiment: { reviews: 400, mean: 0.5, gap: 0.1, years: [[2001, 300, 0.6], [2002, 100, 0.2]] } },
+        sentiment: { reviews: 400, mean: 0.5, gap: 0.1, years: [[2001, 300, 0.6, 0.2], [2002, 100, 0.2, -0.1]] } },
       { id: 2, title: 'Harsh', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
-        sentiment: { reviews: 100, mean: -0.1, gap: -0.3, years: [[2001, 100, -0.2]] } },
+        sentiment: { reviews: 100, mean: -0.1, gap: -0.3, years: [[2001, 100, -0.2, -0.2]] } },
       { id: 3, title: 'Thin', year: 2000, genres: ['Comedy'], bins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 10], timeline: [],
         sentiment: { reviews: 5, mean: 0.9, gap: 0.9, years: [[2001, 5, 0.9]] } }
     ],
@@ -168,6 +168,9 @@ test('sentiment gap and timeline follow the per-film review data', () => {
   assert.equal(comedy.rows[0].reviews, 400);
   assert.ok(Math.abs(comedy.rows[0].sentiment - 0.4) < 1e-9);
   assert.equal(comedy.rows[1].sentiment, null);
+  // The yearly gap pools the same way: (300 * 0.2 + 100 * -0.2) / 400 = 0.1.
+  assert.ok(Math.abs(comedy.rows[0].gap - 0.1) < 1e-9);
+  assert.equal(comedy.rows[1].gap, null);
   const [grouped] = scored.genreSentimentTimeline(scored.movies, { minReviews: 20, width: 5, minPointReviews: 1 });
   assert.equal(grouped.rows.length, 1);
   assert.deepEqual([grouped.rows[0].year, grouped.rows[0].last, grouped.rows[0].reviews], [2001, 2002, 500]);
