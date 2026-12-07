@@ -143,11 +143,13 @@
     const ticks = [];
     for (let n = Math.ceil(yMin / step - 1e-9) * step; n <= yMax + 1e-9; n += step) ticks.push(Number(n.toFixed(2)));
     const x = year => start === end ? (left + w - right) / 2 : left + (year - start) / (end - start) * (w - left - right);
-    const y = n => top + (yMax - n) / (yMax - yMin) * (h - top - bottom);
+    // Gap mode keeps a clear band above and below the lines for the "Kinder" and "Harsher" labels.
+    const band = trendMetric === 'gap' ? 22 : 0;
+    const y = n => top + band + (yMax - n) / (yMax - yMin) * (h - top - bottom - 2 * band);
     // In gap mode the plot is tinted and labelled on each side of 0, so the direction is readable without the caption.
     const zones = trendMetric === 'gap'
       ? `<rect x="${left}" y="${top}" width="${w - left - right}" height="${y(0) - top}" class="zone-kinder"/><rect x="${left}" y="${y(0)}" width="${w - left - right}" height="${h - bottom - y(0)}" class="zone-harsher"/>` +
-        `<text x="${left + 7}" y="${top + 14}" class="tone-kinder">↑ Kinder than the stars</text><text x="${left + 7}" y="${h - bottom - 7}" class="tone-harsher">↓ Harsher than the stars</text>`
+        `<text x="${left + 7}" y="${top + 15}" class="tone-kinder">↑ Kinder than the stars</text><text x="${left + 7}" y="${h - bottom - 7}" class="tone-harsher">↓ Harsher than the stars</text>`
       : '';
     const grid = zones + ticks.map(n => `<line x1="${left}" x2="${w - right}" y1="${y(n)}" y2="${y(n)}" class="${n === 0 ? (trendMetric === 'gap' ? 'zero-line gap-zero' : 'zero-line') : 'grid-line'}"/><text x="${left - 8}" y="${y(n) + 4}" text-anchor="end">${n === 0 ? '0' : signed(n, digits)}</text>`).join('');
     const allYears = [...new Set(years)].sort((a, b) => a - b);
