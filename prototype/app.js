@@ -219,6 +219,7 @@
     ['overview', 'explore', 'compare', 'language', 'controversy', 'sentiment', 'about'].forEach(name => { $(`${name}-view`).hidden = name !== view; });
     document.querySelector('.compare-tray').hidden = view !== 'explore';
     document.querySelectorAll('[data-view]').forEach(button => { button.classList.toggle('active', button.dataset.view === view); button.setAttribute('aria-pressed', String(button.dataset.view === view)); });
+    if (view === 'overview') dismissStartHere();
     if (view === 'compare') {
       if (!openedComparison && state.comparison.every(id => id === null)) {
         state.comparison = [exampleFilm(1), exampleFilm(2)];
@@ -321,6 +322,26 @@
       countLabel: 'films', bars: true
     });
   }
+  const START_KEY = 'reel-variance-started';
+  const overviewTab = document.querySelector('[data-view="overview"]');
+  function seenStart() {
+    try { return localStorage.getItem(START_KEY) === '1'; }
+    catch (e) { return false; }
+  }
+  function dismissStartHere() {
+    overviewTab.classList.remove('is-first-visit');
+    try { localStorage.setItem(START_KEY, '1'); } catch (e) {}
+  }
+  if (!seenStart()) overviewTab.classList.add('is-first-visit');
+  document.querySelectorAll('#overview-view > .language-filters, #language-view > .language-filters, #controversy-view > .language-filters').forEach(panel => {
+    const toggle = panel.querySelector('.filter-toggle');
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      toggle.setAttribute('aria-label', open ? 'Show filters' : 'Hide filters');
+      panel.classList.toggle('is-collapsed', open);
+    });
+  });
   renderLandingCharts();
   renderSourceNotes();
   renderExplore(); renderComparison(); showView('about');
