@@ -18,13 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Check out prototype files
         uses: actions/checkout@v4
@@ -40,6 +35,16 @@ jobs:
         with:
           path: prototype
 
+  # deploy-pages lists artifacts as soon as it starts. In the same job as the
+  # upload, that list is often still empty. A later job sees the artifact
+  # after the upload job has finished.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v5
