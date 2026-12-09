@@ -26,7 +26,7 @@
           <div class="section-heading"><div><h2>Choose a film</h2></div><button id="reset" class="text-button">Reset</button></div>
           <label for="search">SEARCH FILMS</label><input id="search" type="search" placeholder="Search by title…">
           <label for="genre">GENRE</label><select id="genre"><option value="all">All genres</option></select>
-          <details class="film-filters"><summary>More filters & sorting</summary><label for="minimum">MINIMUM RATINGS <output id="minimum-value">1,000</output></label><input id="minimum" type="range" min="1000" max="20000" step="500" value="1000"><p class="hint">Every film in this catalog already has at least 1,000 ratings. Raising the minimum drops the thinner samples.</p><label for="sort">SORT FILMS BY</label><select id="sort"><option value="variance">Highest Controversy Score</option><option value="mean">Highest average</option><option value="count">Most ratings</option></select></details>
+          <details class="film-filters" open><summary>More filters & sorting</summary><label for="minimum">MINIMUM RATINGS <output id="minimum-value">1,000</output></label><input id="minimum" type="range" min="1000" max="20000" step="500" value="1000"><p class="hint">Every film in this catalog already has at least 1,000 ratings. Raising the minimum drops the thinner samples.</p><label for="sort">SORT FILMS BY</label><select id="sort"><option value="variance">Highest Controversy Score</option><option value="mean">Highest average</option><option value="count">Most ratings</option></select></details>
           <div class="film-list-heading"><span id="result-count" role="status"></span><span>CONTROVERSY SCORE</span></div>
           <div id="film-list" class="film-list"></div>
         </aside>
@@ -83,6 +83,7 @@
         </figure>
       </div>
       <div class="language-filters sentiment-filters">
+        <button type="button" class="filter-toggle" aria-expanded="true" aria-label="Hide filters"><span class="filter-toggle-icon" aria-hidden="true"></span></button>
         <div class="language-filter-block">
           <div class="language-filter-label"><span>Choose genres to compare</span><span class="language-filter-note">10 largest genres start selected</span></div>
           <div id="sentiment-genre-buttons" class="language-genre-buttons" role="group" aria-label="Filter review sentiment by genre"></div>

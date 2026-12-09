@@ -65,6 +65,24 @@
     return { w, h, items: placed };
   }
 
+  // Word colors are relative to the words on screen: gray is their average rating, orange words come from
+  // lower-rated reviews and blue from higher-rated ones. A fixed 1-5 star scale left every top word gray-blue,
+  // because common words all average about 2.8-4 stars.
+  const ORANGE = [204, 85, 0], NEUTRAL = [148, 144, 133], BLUE = [24, 95, 170];
+  let wordScale = { mid: 3, spread: 2, color: sentimentColor };
+  function relativeScale(rows) {
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
+    const mid = total ? rows.reduce((sum, row) => sum + row.count * row.meanStars, 0) / total : 3;
+    const spread = Math.max(0.15, ...rows.map(row => Math.abs(row.meanStars - mid)));
+    const mix = (from, to, t) => `rgb(${from.map((c, i) => Math.round(c + (to[i] - c) * t)).join(',')})`;
+    const color = stars => {
+      const t = Math.max(-1, Math.min(1, (stars - mid) / spread));
+      const eased = Math.sign(t) * Math.abs(t) ** 0.7;   // small differences still get visible color
+      return eased < 0 ? mix(NEUTRAL, ORANGE, -eased) : mix(NEUTRAL, BLUE, eased);
+    };
+    return { mid, spread, color };
+  }
+
   function orderedRows(rows) {
     if (!selectedWord || !rows.some(row => row.word === selectedWord)) return rows;
     const chosen = rows.find(row => row.word === selectedWord);
@@ -84,7 +102,7 @@
       return `<g class="language-cloud-word ${active ? 'is-selected' : ''} ${muted ? 'is-muted' : ''}" role="button" tabindex="0" data-word="${esc(item.word)}" aria-pressed="${active}" aria-label="${esc(item.word)}, ${number(item.count)} mentions, average ${stars1(item.meanStars)} stars, ${esc(item.genre)}">
         <title>${esc(item.word)} · ${number(item.count)} mentions · average ${stars1(item.meanStars)} stars · ${esc(item.genre)}. Select to highlight.</title>
         <rect class="language-cloud-hit" x="${rectX.toFixed(1)}" y="${rectY.toFixed(1)}" width="${rectW.toFixed(1)}" height="${rectH.toFixed(1)}" rx="4"></rect>
-        <text x="${item.x.toFixed(1)}" y="${item.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${sentimentColor(item.meanStars)}" font-size="${item.size.toFixed(1)}" font-family="Georgia, 'Times New Roman', serif" font-weight="700">${esc(item.word)}</text>
+        <text x="${item.x.toFixed(1)}" y="${item.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${wordScale.color(item.meanStars)}" font-size="${item.size.toFixed(1)}" font-family="Georgia, 'Times New Roman', serif" font-weight="700">${esc(item.word)}</text>
       </g>`;
     }).join('');
     return `<svg class="language-cloud" viewBox="0 0 ${w} ${h}" role="group" aria-label="Word cloud of the most common IMDb review words for the current filters. Select a word to highlight it and bring it to the top of the frequency list.">${marks}</svg>`;
@@ -97,14 +115,16 @@
     const bars = display.map(row => {
       const active = selectedWord === row.word;
       const genreLabel = selectedFilms.size === 1 ? '' : `<small>${esc(row.genre)}</small>`;
-      return `<button type="button" class="genre-bar language-word-bar ${active ? 'chosen' : ''}" data-word="${esc(row.word)}" aria-pressed="${active}" title="${esc(row.word)} · average ${stars1(row.meanStars)} stars" style="--genre-color:${sentimentColor(row.meanStars)}"><span>${esc(row.word)}${genreLabel}</span><span class="bar-track"><i style="width:${row.count / max * 100}%"></i></span><strong>${number(row.count)}</strong></button>`;
+      return `<button type="button" class="genre-bar language-word-bar ${active ? 'chosen' : ''}" data-word="${esc(row.word)}" aria-pressed="${active}" title="${esc(row.word)} · average ${stars1(row.meanStars)} stars" style="--genre-color:${wordScale.color(row.meanStars)}"><span>${esc(row.word)}${genreLabel}</span><span class="bar-track"><i style="width:${row.count / max * 100}%"></i></span><strong>${number(row.count)}</strong></button>`;
     }).join('');
     return `<div class="genre-bars language-word-bars">${bars}<div class="bar-axis language-bar-axis"><span>${ticks[0]}</span><span>${number(ticks[1])}</span><span>${number(ticks[2])}</span></div></div>`;
   }
 
   function legend() {
-    const stops = [1, 2, 3, 4, 5].map(n => sentimentColor(n)).join(', ');
-    return `<div class="sentiment-legend" role="img" aria-label="Color scale: orange for 1 star reviews to blue for 5 star reviews"><span>1 star</span><i style="background:linear-gradient(90deg, ${stops})"></i><span>5 stars</span><small>Average rating of reviews using the word</small></div>`;
+    const { mid, spread, color } = wordScale;
+    const stops = [-1, -0.5, 0, 0.5, 1].map(t => color(mid + t * spread)).join(', ');
+    const low = stars1(Math.max(0.5, mid - spread)), high = stars1(Math.min(5, mid + spread));
+    return `<div class="sentiment-legend" role="img" aria-label="Color scale: orange for words from lower-rated reviews (${low} stars), gray at the ${stars1(mid)}-star average of these words, blue for higher-rated reviews (${high} stars)"><span>${low} stars</span><i style="background:linear-gradient(90deg, ${stops})"></i><span>${high} stars</span><small>Average rating of reviews using the word · gray = ${stars1(mid)} stars, the average for these words</small></div>`;
   }
 
   function selectWord(word, source = 'cloud') {
@@ -188,7 +208,7 @@
     const chosen = selectedFilmList();
     const cloud = $('language-cloud-caption');
     const bars = $('language-bars-caption');
-    const color = 'Color shows sentiment: the average star rating of the reviews that use the word, from orange (1 star) to blue (5 stars).';
+    const color = 'Color shows the average star rating of the reviews that use each word: orange words come from lower-rated reviews and blue words from higher-rated ones, compared with the average for the words shown.';
     if (chosen.length === 1) {
       cloud.textContent = `Larger words appear more often in reviews of ${chosen[0].title}. ${color}`;
       bars.textContent = `The same words from reviews of ${chosen[0].title}, ranked by how often they appear. Bar color uses the same sentiment scale.`;
@@ -231,6 +251,7 @@
       : 'No words match these filters. Try a different rating or reset the filters.';
     $('language-empty').hidden = rows.length > 0;
     $('language-tip').hidden = $('language-charts').hidden = rows.length === 0;
+    wordScale = rows.length ? relativeScale(rows) : wordScale;
     $('language-cloud').innerHTML = rows.length ? cloudSvg(rows) + legend() : '';
     $('language-bars').innerHTML = rows.length ? wordBars(rows) : '';
     syncCaptions();
