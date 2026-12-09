@@ -5,12 +5,14 @@
   const LIST_CAP = 150;
   const exampleFilm = id => movies.find(movie => movie.id === id)?.id ?? null;
   let openedComparison = false;
-  const state = { selected: exampleFilm(1), comparison: [null, null], search: '', genre: 'all', minimum: 1000, sort: 'variance' };
+  // star: selected star bin (0-9) in the ratings histogram, followed in Ratings over time; null = all ratings.
+  const state = { selected: exampleFilm(1), comparison: [null, null], search: '', genre: 'all', minimum: 1000, sort: 'variance', star: null, overTimeMode: 'share' };
   const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const number = n => n.toLocaleString('en-US');
   const metric = n => n === null ? '—' : n.toFixed(2);
   function announce(message) { $('announcement').textContent = message; }
-  function filmHistogram(movie) {
+  // selectable: Explore makes star bars clickable to drive Ratings over time; Compare keeps plain bars.
+  function filmHistogram(movie, { selectable = false } = {}) {
     const plotLeft = 47;
     const plotBottom = 232;
     const x = percent => plotLeft + percent * 2.8;
@@ -21,33 +23,75 @@
       const share = movie.count ? count / movie.count * 100 : 0;
       const percentage = share.toFixed(1) + '%';
       const barWidth = x(share) - plotLeft;
-      return `<g class="rating-bar" tabindex="0" role="img" aria-label="${stars} stars · ${number(count)} ratings · ${percentage}"><text x="40" y="${y + 4}" text-anchor="end">${stars}</text><rect x="${plotLeft}" y="${y - 6}" width="${barWidth}" height="12" rx="2" fill="#62856a"/><rect x="${plotLeft}" y="${y - 9}" width="${Math.max(barWidth, 12)}" height="18" fill="transparent"/><text class="rating-share" x="${x(share) + 14}" y="${y + 4}" aria-hidden="true">${percentage}</text></g>`;
+      const chosen = selectable && state.star === i, dimmed = selectable && state.star !== null && !chosen;
+      const role = selectable ? `data-star="${i}" tabindex="0" role="button" aria-pressed="${chosen}" aria-label="${stars} stars · ${number(count)} ratings · ${percentage}; select to follow it in Ratings over time"` : `tabindex="0" role="img" aria-label="${stars} stars · ${number(count)} ratings · ${percentage}"`;
+      return `<g class="rating-bar ${chosen ? 'is-selected' : ''}" ${role}><text x="40" y="${y + 4}" text-anchor="end">${stars}</text><rect x="${plotLeft}" y="${y - 6}" width="${barWidth}" height="12" rx="2" fill="${dimmed ? '#c9d3c6' : '#62856a'}"/><rect x="${plotLeft}" y="${y - 9}" width="${Math.max(barWidth, 12)}" height="18" fill="transparent"/><text class="rating-share" x="${x(share) + 14}" y="${y + 4}" aria-hidden="true">${percentage}</text></g>`;
     }).join('');
     return `<div class="histogram film-histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: distribution of MovieLens ratings; percentage of ratings at each star value"><text x="8" y="15">Stars</text>${ticks}${bars}</svg></div>`;
   }
-  function filmReviewsOverTime(movie) {
-    const years = movie.sentiment?.years;
-    if (!years?.length) return '<p class="hint">No dated IMDb reviews are available for this film.</p>';
-    const counts = new Map(years.map(([year, count]) => [year, count]));
-    const first = Math.min(...counts.keys()), last = Math.max(...counts.keys());
-    const step = Math.max(1, Math.ceil(Math.max(...counts.values()) / 4));
-    const left = 47, bottom = 232, plotHeight = 208;
-    const slot = 280 / (last - first + 1);
-    const width = Math.min(slot * 0.72, 26);
-    const labelEvery = Math.max(1, Math.ceil((last - first) / 5));
-    const ticks = [0, 1, 2, 3, 4].map(i => {
-      const y = bottom - i * plotHeight / 4;
-      return `<line x1="${left}" x2="${left + 280}" y1="${y}" y2="${y}" stroke="#e0e7db" stroke-dasharray="3 4"/><text x="${left - 7}" y="${y + 4}" text-anchor="end">${number(i * step)}</text>`;
+  // Ratings over time: the film's MovieLens ratings by submission year (movie.timeline).
+  // With a star value selected in the histogram, bars show that star's share (or count) of each year's ratings.
+  const THIN_YEAR = 20;   // years with fewer ratings than this are faded when showing shares
+  const starName = index => `${(index + 1) / 2}-star`;
+  function niceStep(raw) {
+    if (!(raw > 0)) return 1;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(m => m * power).find(step => step >= raw);
+  }
+  function overTimeControls() {
+    if (state.star === null) return '<p class="chart-hint">All MovieLens ratings per year. Select a star value on the left to follow it over time.</p>';
+    const mode = (value, label) => `<button type="button" data-over-time-mode="${value}" aria-pressed="${state.overTimeMode === value}">${label}</button>`;
+    return `<div class="chart-hint over-time-controls" role="group" aria-label="${starName(state.star)} ratings over time display">${mode('share', 'Share of each year')}${mode('count', 'Number of ratings')}<button type="button" data-clear-star>Show all ratings</button></div>`;
+  }
+  function overTimePoints(movie, first, last) {
+    const byYear = new Map((movie.timeline || []).map(row => [row.year, row.bins]));
+    const star = state.star, share = star !== null && state.overTimeMode === 'share';
+    return Array.from({ length: last - first + 1 }, (_, i) => {
+      const year = first + i, bins = byYear.get(year) || Array(10).fill(0);
+      const total = bins.reduce((sum, n) => sum + n, 0);
+      const count = star === null ? total : bins[star];
+      return { year, total, count, value: share ? (total ? count / total * 100 : 0) : count };
+    });
+  }
+  // Year range and y-axis step for one or more films. Compare passes both films so their charts share axes.
+  function overTimeScale(list) {
+    const timed = list.filter(movie => movie.timeline?.length);
+    if (!timed.length) return null;
+    const first = Math.min(...timed.map(m => m.timeline[0].year)), last = Math.max(...timed.map(m => m.timeline[m.timeline.length - 1].year));
+    const share = state.star !== null && state.overTimeMode === 'share';
+    const maxValue = Math.max(...timed.flatMap(movie => [
+      ...overTimePoints(movie, first, last).map(p => p.value),
+      share ? movie.bins[state.star] / movie.count * 100 : 0
+    ]));
+    const step = share ? niceStep(Math.max(maxValue, 1) / 4) : Math.max(1, niceStep(maxValue / 4));
+    return { first, last, step };
+  }
+  function filmRatingsOverTime(movie, scale = overTimeScale([movie])) {
+    if (!movie.timeline?.length || !scale) return '<p class="hint">No dated ratings are available for this film.</p>';
+    const { first, last, step } = scale;
+    const star = state.star;
+    const share = star !== null && state.overTimeMode === 'share';
+    const points = overTimePoints(movie, first, last);
+    const overall = share ? movie.bins[star] / movie.count * 100 : null;
+    const left = 47, bottom = 232, plotHeight = 208, plotWidth = 280, top = step * 4;
+    const y = value => bottom - Math.min(value, top) / top * plotHeight;
+    const label = value => share ? `${Number.isInteger(value) ? value : value.toFixed(1)}%` : number(value);
+    const ticks = [0, 1, 2, 3, 4].map(i => `<line x1="${left}" x2="${left + plotWidth}" y1="${y(i * step)}" y2="${y(i * step)}" stroke="#e0e7db" stroke-dasharray="3 4"/><text x="${left - 7}" y="${y(i * step) + 4}" text-anchor="end">${label(i * step)}</text>`).join('');
+    const slot = plotWidth / points.length, width = Math.min(slot * 0.72, 26);
+    const labelEvery = Math.max(1, Math.ceil((points.length - 1) / 5));
+    const bars = points.map((p, index) => {
+      const x = left + (index + 0.5) * slot;
+      const yearLabel = index % labelEvery === 0 ? `<text x="${x}" y="249" text-anchor="middle">${p.year}</text>` : '';
+      if (!p.value) return yearLabel;
+      const thin = share && p.total < THIN_YEAR;
+      const title = star === null
+        ? `${p.year} · ${number(p.total)} ${p.total === 1 ? 'rating' : 'ratings'}`
+        : `${p.year} · ${number(p.count)} ${starName(star)} of ${number(p.total)} ratings (${(p.count / p.total * 100).toFixed(1)}%)${thin ? ' · few ratings that year' : ''}`;
+      return `<rect x="${x - width / 2}" y="${y(p.value)}" width="${width}" height="${bottom - y(p.value)}" rx="2" fill="#c89518" ${thin ? 'fill-opacity=".35"' : ''} tabindex="0" role="img" aria-label="${escape(movie.title)}, ${title}"><title>${title}</title></rect>${yearLabel}`;
     }).join('');
-    const bars = Array.from({ length: last - first + 1 }, (_, index) => {
-      const year = first + index, count = counts.get(year) || 0;
-      const x = left + (index + 0.5) * slot, height = count * plotHeight / (4 * step);
-      const label = index % labelEvery === 0 ? `<text x="${x}" y="249" text-anchor="middle">${year}</text>` : '';
-      const title = `${year} · ${number(count)} IMDb ${count === 1 ? 'review' : 'reviews'}`;
-      const bar = count ? `<rect x="${x - width / 2}" y="${bottom - height}" width="${width}" height="${height}" rx="2" fill="#c89518" tabindex="0" role="img" aria-label="${title}"><title>${title}</title></rect>` : '';
-      return bar + label;
-    }).join('');
-    return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: Scored IMDb review counts by submission year"><text x="8" y="15">Scored IMDb reviews</text>${ticks}${bars}</svg></div>`;
+    const reference = overall === null ? '' : `<line x1="${left}" x2="${left + plotWidth}" y1="${y(overall)}" y2="${y(overall)}" stroke="#203a32" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${left + plotWidth}" y="${y(overall) - 5}" text-anchor="end" class="over-time-reference">All years ${overall.toFixed(1)}%</text>`;
+    const axisTitle = star === null ? 'Ratings per year' : share ? `${starName(star)} share of each year` : `${starName(star)} ratings per year`;
+    return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: ${axisTitle}, by MovieLens rating submission year"><text x="8" y="15">${axisTitle}</text>${ticks}${bars}${reference}</svg></div>`;
   }
   function scoreDistribution({ heading, genre, score, scores, min, max, binWidth }) {
     const title = `<p class="hist-title">${heading.toUpperCase()} ACROSS ${escape(genre.toUpperCase())} FILMS</p>`;
@@ -98,7 +142,7 @@
   function moviePanel(movie) {
     const checked = state.comparison.includes(movie.id);
     const year = movie.year == null ? 'Year unknown' : movie.year;
-    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><div class="film-charts"><div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</div><div><p class="hist-title">IMDb REVIEWS OVER TIME</p>${filmReviewsOverTime(movie)}</div>${filmScoreComparison(movie)}</div><button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
+    return `<p class="eyebrow">EXPLORE A FILM</p><div class="poster-frame">${posterImage(movie, 'movie-poster', `${movie.title} theatrical poster`)}<span>${movie.poster ? 'POSTER · TMDB' : 'NO POSTER'}</span></div><h2>${escape(movie.title)}</h2><div class="metadata">${year} &nbsp;·&nbsp; ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</div><div class="metric-grid"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="sample">${number(movie.count)} MovieLens ratings · 0.5–5 star scale</p><div class="film-charts"><div><p class="hist-title">HOW THE AUDIENCE RATED</p><p class="chart-hint">Select a star value to see how it changed over the years.</p>${filmHistogram(movie, { selectable: true })}</div><div><p class="hist-title">RATINGS OVER TIME</p>${overTimeControls()}${filmRatingsOverTime(movie)}</div>${filmScoreComparison(movie)}</div><button class="secondary compare-toggle" data-id="${movie.id}" aria-pressed="${checked}">${checked ? '✓ Added to comparison — remove' : '+ Add to comparison'}</button>`;
   }
   function bindComparisonButtons(container) {
     container.querySelectorAll('.compare-toggle').forEach(button => button.addEventListener('click', () => toggleComparison(Number(button.dataset.id))));
@@ -107,7 +151,27 @@
     const movie = movies.find(m => m.id === state.selected);
     $('detail').hidden = !movie;
     $('film-empty').hidden = Boolean(movie);
-    if (movie) { $('detail').innerHTML = moviePanel(movie); bindComparisonButtons($('detail')); }
+    if (movie) { $('detail').innerHTML = moviePanel(movie); bindComparisonButtons($('detail')); bindStarSelection($('detail')); }
+  }
+  function bindStarSelection(container) {
+    const pick = star => {
+      state.star = state.star === star ? null : star;
+      renderDetail(); renderComparison();
+      container.querySelector(`.rating-bar[data-star="${star}"]`)?.focus({ preventScroll: true });
+      announce(state.star === null ? 'Showing all ratings over time.' : `Showing ${starName(star)} ratings over time.`);
+    };
+    container.querySelectorAll('.rating-bar[data-star]').forEach(bar => {
+      bar.addEventListener('click', () => pick(Number(bar.dataset.star)));
+      bar.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(Number(bar.dataset.star)); }
+      });
+    });
+    container.querySelectorAll('[data-over-time-mode]').forEach(button => button.addEventListener('click', () => {
+      state.overTimeMode = button.dataset.overTimeMode;
+      renderDetail(); renderComparison();
+      container.querySelector(`[data-over-time-mode="${state.overTimeMode}"]`)?.focus({ preventScroll: true });
+    }));
+    container.querySelectorAll('[data-clear-star]').forEach(button => button.addEventListener('click', () => { state.star = null; renderDetail(); renderComparison(); announce('Showing all ratings over time.'); }));
   }
   function selectMovie(id) {
     state.selected = id;
@@ -145,9 +209,10 @@
     $('film-list').querySelectorAll('.film-select').forEach(button => button.addEventListener('click', () => selectMovie(Number(button.dataset.id))));
     renderDetail();
   }
-  function comparisonCard(movie, index) {
+  // scale: shared years and y-axis for both films' Ratings over time charts.
+  function comparisonCard(movie, index, scale) {
     if (!movie) return `<article class="compare-card compare-placeholder"><span class="comparison-letter">FILM ${index ? 'B' : 'A'}</span><h3>Choose a film above</h3></article>`;
-    return `<article class="compare-card"><div class="compare-film-header">${posterImage(movie, 'compare-poster', `${movie.title} theatrical poster`)}<div><p class="eyebrow">FILM ${index ? 'B' : 'A'}</p><h3>${escape(movie.title)}</h3><p class="metadata">${movie.year || '—'} · ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</p><button class="text-button compare-remove" data-slot="${index}" aria-label="Remove ${escape(movie.title)} from comparison">Remove film</button></div></div><div class="compare-metrics"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="hist-title">HOW THE AUDIENCE RATED</p>${filmHistogram(movie)}</article>`;
+    return `<article class="compare-card"><div class="compare-film-header">${posterImage(movie, 'compare-poster', `${movie.title} theatrical poster`)}<div><p class="eyebrow">FILM ${index ? 'B' : 'A'}</p><h3>${escape(movie.title)}</h3><p class="metadata">${movie.year || '—'} · ${movie.genres.map(escape).join(' / ') || 'No genre listed'}</p><button class="text-button compare-remove" data-slot="${index}" aria-label="Remove ${escape(movie.title)} from comparison">Remove film</button></div></div><div class="compare-metrics"><div><span>Controversy Score</span><strong>${metric(controversyScore(movie.variance))}<small> score</small></strong></div><div><span>Average rating</span><strong>${metric(movie.mean)}<small> / 5</small></strong></div><div><span>Rating count</span><strong>${number(movie.count)}</strong></div></div><p class="hist-title">HOW THE AUDIENCE RATED</p><p class="chart-hint">Select a star value to follow it in both films.</p>${filmHistogram(movie, { selectable: true })}<p class="hist-title">RATINGS OVER TIME</p>${overTimeControls()}${filmRatingsOverTime(movie, scale)}</article>`;
   }
   const comparisonPickers = ['compare-left', 'compare-right'];
   function renderComparisonPicker(id, index) {
@@ -191,7 +256,9 @@
     $('clear-comparison').hidden = !selection.length;
     $('tray-selection').textContent = selection.length ? selection.map(m => m.title).join('  +  ') + (selection.length === 1 ? ' — choose one more film' : '') : 'Select two films to look beyond their scores.';
     comparisonPickers.forEach(renderComparisonPicker);
-    $('comparison').innerHTML = slots.map(comparisonCard).join('');
+    const scale = overTimeScale(selection);
+    $('comparison').innerHTML = slots.map((movie, index) => comparisonCard(movie, index, scale)).join('');
+    bindStarSelection($('comparison'));
     $('comparison').querySelectorAll('.compare-remove').forEach(button => button.addEventListener('click', () => {
       state.comparison[Number(button.dataset.slot)] = null;
       renderDetail(); renderComparison();
@@ -240,7 +307,7 @@
     $(id + '-search').addEventListener('input', () => renderComparisonPicker(id, index));
   });
   ['search', 'genre', 'minimum', 'sort'].forEach(key => $(key).addEventListener(key === 'search' || key === 'minimum' ? 'input' : 'change', e => { state[key] = key === 'minimum' ? Number(e.target.value) : e.target.value; renderExplore(); announce(`${filterMovies(movies, state).length} films match your filters.`); }));
-  $('reset').addEventListener('click', () => { Object.assign(state, { search: '', genre: 'all', minimum: 1000, sort: 'variance' }); ['search', 'genre', 'minimum', 'sort'].forEach(key => $(key).value = state[key]); renderExplore(); announce('Filters reset. Comparison selection retained.'); });
+  $('reset').addEventListener('click', () => { Object.assign(state, { search: '', genre: 'all', minimum: 1000, sort: 'variance', star: null }); ['search', 'genre', 'minimum', 'sort'].forEach(key => $(key).value = state[key]); renderExplore(); announce('Filters reset. Comparison selection retained.'); });
   document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
   $('show-comparison').addEventListener('click', () => { showView('compare'); document.querySelector('[data-view="compare"]').focus(); });
   comparisonPickers.forEach((id, index) => $(id).addEventListener('change', event => {
@@ -333,7 +400,7 @@
     try { localStorage.setItem(START_KEY, '1'); } catch (e) {}
   }
   if (!seenStart()) overviewTab.classList.add('is-first-visit');
-  document.querySelectorAll('#overview-view > .language-filters, #language-view > .language-filters, #controversy-view > .language-filters').forEach(panel => {
+  document.querySelectorAll('#overview-view > .language-filters, #language-view > .language-filters, #controversy-view > .language-filters, #sentiment-view > .language-filters').forEach(panel => {
     const toggle = panel.querySelector('.filter-toggle');
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') === 'true';

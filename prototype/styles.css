@@ -81,6 +81,14 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .compare-card .histogram { max-width: none; width: 100%; margin: 0; overflow-x: auto; }
 .film-histogram .rating-share { visibility: hidden; pointer-events: none; }
 .film-histogram .rating-bar:hover .rating-share, .film-histogram .rating-bar:focus .rating-share { visibility: visible; }
+.film-histogram .rating-bar[data-star] { cursor: pointer; }
+.film-histogram .rating-bar.is-selected .rating-share { visibility: visible; }
+.film-histogram .rating-bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#explore-view .chart-hint, .compare-card .chart-hint { min-height: 24px; margin: 4px 0 6px; font-size: 10px; line-height: 1.4; color: var(--muted); }
+.over-time-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.over-time-controls button { border: 1px solid var(--line); background: white; color: var(--muted); font-size: 10px; padding: 3px 9px; border-radius: 12px; }
+.over-time-controls button[aria-pressed="true"] { background: #c89518; border-color: #c89518; color: white; }
+#explore-view .histogram text.over-time-reference, .compare-card .histogram text.over-time-reference { font-size: 10px; fill: #203a32; font-weight: 700; }
 .compare-card .histogram svg { width: 100%; max-width: 510px; height: auto; display: block; }
 .compare-card .histogram text { font: 11px Arial, sans-serif; fill: var(--muted); }
 .compare-placeholder { min-height: 410px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-style: dashed; background: transparent; text-align: center; }
@@ -120,6 +128,11 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .film-browser .film-select small { font-size: 9px; }
 .film-browser .film-stat { font-size: 18px; }
 .film-browser .film-stat small { display: none; }
+/* The film list fills the column down to the bottom of the film panel, so no gap is left under it. */
+.film-workspace { align-items: stretch; }
+.film-browser { display: flex; flex-direction: column; }
+.film-browser .film-list { flex: 1 1 0; min-height: 320px; max-height: none; }
+@media(max-width:700px) { .film-browser .film-list { flex: none; min-height: 0; max-height: 225px; } }
 .film-focus { min-width: 0; }
 #explore-view .detail { display: grid; grid-template-columns: 146px minmax(0, 1fr); grid-template-areas: 'poster eyebrow' 'poster title' 'poster meta' 'poster metrics' 'poster action' 'sample sample' 'charts charts'; gap: 8px 23px; padding: 21px; }
 #explore-view .detail > .eyebrow { grid-area: eyebrow; margin: 0; align-self: end; }
@@ -279,23 +292,29 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .language-filters { display: grid; gap: 14px; margin: 10px 0 4px; padding: 12px 14px; background: var(--mint); border-radius: 6px; }
 #overview-view > .language-filters,
 #language-view > .language-filters,
-#controversy-view > .language-filters { position: relative; }
+#controversy-view > .language-filters,
+#sentiment-view > .language-filters { position: relative; }
 #overview-view > .language-filters > .filter-toggle,
 #language-view > .language-filters > .filter-toggle,
-#controversy-view > .language-filters > .filter-toggle { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #c5d0bf; background: #fff; border-radius: 4px; }
+#controversy-view > .language-filters > .filter-toggle,
+#sentiment-view > .language-filters > .filter-toggle { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #c5d0bf; background: #fff; border-radius: 4px; }
 .filter-toggle-icon { display: block; width: 7px; height: 7px; border-right: 1.5px solid var(--green); border-bottom: 1.5px solid var(--green); transform: translateY(1px) rotate(225deg); }
 #overview-view > .language-filters.is-collapsed > .filter-toggle .filter-toggle-icon,
 #language-view > .language-filters.is-collapsed > .filter-toggle .filter-toggle-icon,
-#controversy-view > .language-filters.is-collapsed > .filter-toggle .filter-toggle-icon { transform: translateY(-1px) rotate(45deg); }
+#controversy-view > .language-filters.is-collapsed > .filter-toggle .filter-toggle-icon,
+#sentiment-view > .language-filters.is-collapsed > .filter-toggle .filter-toggle-icon { transform: translateY(-1px) rotate(45deg); }
 #overview-view > .language-filters > .language-filter-block:first-of-type .language-filter-label,
 #language-view > .language-filters > .language-filter-block:first-of-type .language-filter-label,
-#controversy-view > .language-filters > .language-filter-block:first-of-type .language-filter-label { padding-right: 28px; }
+#controversy-view > .language-filters > .language-filter-block:first-of-type .language-filter-label,
+#sentiment-view > .language-filters > .language-filter-block:first-of-type .language-filter-label { padding-right: 28px; }
 #overview-view > .language-filters.is-collapsed,
 #language-view > .language-filters.is-collapsed,
-#controversy-view > .language-filters.is-collapsed { padding: 8px; min-height: 38px; }
+#controversy-view > .language-filters.is-collapsed,
+#sentiment-view > .language-filters.is-collapsed { padding: 8px; min-height: 38px; }
 #overview-view > .language-filters.is-collapsed > :not(.filter-toggle),
 #language-view > .language-filters.is-collapsed > :not(.filter-toggle),
-#controversy-view > .language-filters.is-collapsed > :not(.filter-toggle) { display: none; }
+#controversy-view > .language-filters.is-collapsed > :not(.filter-toggle),
+#sentiment-view > .language-filters.is-collapsed > :not(.filter-toggle) { display: none; }
 .language-filter-block { min-width: 0; }
 .language-filter-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--ink); }
 .language-filter-note, #language-rating-value { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
@@ -331,6 +350,11 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .language-filter-status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 11px; color: var(--muted); }
 .language-filter-status > span { margin-left: auto; }
 .language-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; align-items: start; }
+/* Word frequency ends where the word cloud card ends; the rest of the list scrolls inside the card. */
+.language-grid { align-items: stretch; }
+.language-grid .chart-card:has(#language-bars) { display: flex; flex-direction: column; }
+#language-bars { flex: 1 1 0; min-height: 200px; overflow-y: auto; }
+@media(max-width:700px) { #language-bars { flex: none; min-height: 0; max-height: 420px; } }
 .language-grid .chart-card { padding: 10px 13px; margin: 0; }
 .language-grid .chart-card h3 { font: 19px var(--serif); margin: 0; }
 .language-cloud-wrap { min-width: 0; }
