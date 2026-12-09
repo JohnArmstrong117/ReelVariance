@@ -42,15 +42,73 @@
         </div>
       </div>
       <div class="overview-toolbar"><label for="genre-minimum">Minimum ratings per film</label><select id="genre-minimum"><option value="1000" selected>1,000+</option><option value="2000">2,000+</option><option value="5000">5,000+</option></select><span id="genre-summary"></span><span class="toolbar-hint">Select a genre in any chart to highlight it across all five.</span><button id="genre-clear" class="text-button">Reset filters</button></div>
-      <div class="overview-intro"><h3>Controversy Scores Visualized:</h3><p class="chart-description">These visualizations present a more general view of controversy score throughout the film industry. We found some of the insights from them interesting, for instance, Horror is the most controversial genre on average, and controversy seems to trend similarly between genres over time! Click around to highlight specific genres.</p></div>
-      <div class="overview-grid">
-        <article class="chart-card"><div class="card-title"><span class="chart-number">01</span><h3>Controversy Score by genre</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Higher values mean more spread within films.</p><div id="genre-variances"></div></article>
-        <article class="chart-card"><div class="card-title"><span class="chart-number">02</span><h3>Controversy Score over time</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Ratings are grouped by when viewers submitted them. Each point shows the average Controversy Score across films in that period.</p><div class="overview-toolbar"><label for="time-period">Time grouping</label><select id="time-period"><option value="1">Year</option><option value="5">5 years</option><option value="10">Decade</option></select></div><div id="genre-trends" class="overview-svg-wrap"></div></article>
-        <div class="overview-intro"><h3>Movie Ratings Visualized</h3><p class="chart-description">These visualisations present a general view of ratings across all the movies in our data! You can click through them as well to filter the rest of the page. One interesting observation is that Drama as a genre has the highest average rating!</p></div>
-        <article class="chart-card"><div class="card-title"><span class="chart-number">03</span><h3>The shape of opinion</h3><span class="chart-unit">0.5–5 STARS</span></div><p class="card-caption">Star ratings increase from bottom to top. Wider sections show where more ratings cluster. The short horizontal bar marks the mean of all ratings pooled for that genre.</p><div id="genre-violins" class="overview-svg-wrap"></div></article>
-        <article class="chart-card"><div class="card-title"><span class="chart-number">04</span><h3>Average rating by genre</h3><span class="chart-unit">STARS / 5</span></div><p class="card-caption">How much did people like these films?</p><div id="genre-means"></div></article>
-        <div class="overview-intro"><h3>Review Sentiment Visualized</h3><p class="chart-description">This chart provides a general view of the results from our Sentiment Analysis Model! Check out tab 02 for more details.</p></div>
-        <article class="chart-card chart-card-wide"><div class="card-title"><span class="chart-number">05</span><h3>Review sentiment by genre</h3><span class="chart-unit">SENTIMENT · −1 TO +1</span></div><p class="card-caption">How positive are the IMDb reviews? Each review is scored by a DistilBERT model on its full text, from −1 (negative) to +1 (positive). A film’s reviews are averaged first, then films are averaged within each genre. Only films with at least 20 IMDb reviews are included. The solid line is the average across all films in the selected genres (each film counted once), so genres to its right get warmer reviews than a typical film and genres to its left get harsher ones.</p><div id="genre-sentiment"></div></article>
+      <div class="overview-grid overview-story">
+        <div class="landing-charts">
+          <section class="landing-blurb" aria-labelledby="overview-disagreement">
+            <h3 id="overview-disagreement">Where do audiences disagree most?</h3>
+            <p>Take a look at how different genres range in their controversy scores. The higher the Controversy Score, the more varied the ratings are. Horror, fantasy, sci-fi all seem to host some of the higher scores across the genre.<br><br>In the opposite direciton, we see some incredibly low values in Crime, Drama, and Thriller. Feel free to click one of the entries to view the genre's performance in the charts below.</p>
+          </section>
+          <figure class="chart-card">
+            <figcaption>
+              <div class="card-title"><span class="chart-number">01</span><h3>Controversy Score by genre</h3><span class="chart-unit">SCORE · 0–5</span></div>
+              <p class="card-caption">Higher values mean more spread within films.</p>
+            </figcaption>
+            <div id="genre-variances"></div>
+          </figure>
+        </div>
+        <div class="landing-charts">
+          <section class="landing-blurb" aria-labelledby="overview-trends">
+            <h3 id="overview-trends">Does disagreement change over time?</h3>
+            <p>We believe it does. Each genre rises and declines for different years throughout the past couple decades. Interestingly, the trends roughly follow the same shape over time, with a noticeable height difference between Horror and other categories. <br><br>The graph implies a lull in controversy for movies. From 2004-2013, the data suggests a thinner divide between reviewer's opinions. Another significant point is the intense leap in controversy that Horror has in 1998.</p>
+          </section>
+          <figure class="chart-card">
+            <figcaption>
+              <div class="card-title"><span class="chart-number">02</span><h3>Controversy Score over time</h3><span class="chart-unit">SCORE · 0–5</span></div>
+              <p class="card-caption">Ratings are grouped by when viewers submitted them. Each point shows the average Controversy Score across films in that period.</p>
+            </figcaption>
+            <div class="overview-toolbar"><label for="time-period">Time grouping</label><select id="time-period"><option value="1">Year</option><option value="5">5 years</option><option value="10">Decade</option></select></div>
+            <div id="genre-trends" class="overview-svg-wrap"></div>
+          </figure>
+        </div>
+        <div class="landing-charts">
+          <section class="landing-blurb" aria-labelledby="overview-distributions">
+            <h3 id="overview-distributions">What does disagreement look like?</h3>
+            <p>The violin plot shows where the breadth of reviews are placed for each genre. It seems that most reviews take roughly the same shape-- there is a larger portion of positive reviews compared to negative. The thinner bottoms, when compared to the comparable sizes at 3, 4, and 5 shows just how an "average" rating and above is commonplace.</p>
+          </section>
+          <figure class="chart-card">
+            <figcaption>
+              <div class="card-title"><span class="chart-number">03</span><h3>The shape of opinion</h3><span class="chart-unit">0.5–5 STARS</span></div>
+              <p class="card-caption">Star ratings increase from bottom to top. Wider sections show where more ratings cluster. The short horizontal bar marks the mean of all ratings pooled for that genre.</p>
+            </figcaption>
+            <div id="genre-violins" class="overview-svg-wrap"></div>
+          </figure>
+        </div>
+        <div class="landing-charts">
+          <section class="landing-blurb" aria-labelledby="overview-averages">
+            <h3 id="overview-averages">Which genres tend to be rated highest?</h3>
+            <p>While not as impressive as the visuals of the other graphs, the average ratings by genre existing in the same 0.50 star range can help us form a couple of conclusions. The importance of considering the "Controversy Score", most importantly. By translating the variance of review scores into it's own visual, we can understand more about each genre. Action and Sci-fi are incredibly comparable by their averages, but have a larger split in their Controversy Score. Sci-Fi's larger Controversy score therefor implies that it has received more critical backlash, and an equal amount of better reviews compared to Action's more middle-of-the-road scoring to lead to it's lower Controversy.</p>
+          </section>
+          <figure class="chart-card">
+            <figcaption>
+              <div class="card-title"><span class="chart-number">04</span><h3>Average rating by genre</h3><span class="chart-unit">STARS / 5</span></div>
+              <p class="card-caption">Average MovieLens rating, with each film weighted equally.</p>
+            </figcaption>
+            <div id="genre-means"></div>
+          </figure>
+        </div>
+        <div class="landing-charts">
+          <section class="landing-blurb" aria-labelledby="overview-written-reviews">
+            <h3 id="overview-written-reviews">Which genres get warmer written reviews?</h3>
+            <p>On top of the Controversy metric, we also wanted to take the written reviews into consideration. Do we see similarities, or discrepencies between written sentiment and the numeric score that a review is given? Across the genres, especially when compared with the middling "average rating", there is a surprising difference in the different genres. Action, which has been a very averagely rated genre, with an average controversy score, scores with a significantly lower sentiment than the average across all films.</p>
+          </section>
+          <figure class="chart-card">
+            <figcaption>
+              <div class="card-title"><span class="chart-number">05</span><h3>Review sentiment by genre</h3><span class="chart-unit">SENTIMENT · −1 TO +1</span></div>
+              <p class="card-caption">DistilBERT scores IMDb review text from −1 (negative) to +1 (positive). Each film with at least 20 reviews contributes one average. The solid line marks the average for qualifying films in the selected genres, with each film counted once.</p>
+            </figcaption>
+            <div id="genre-sentiment"></div>
+          </figure>
+        </div>
       </div>
       <div id="genre-insight" class="overview-insight" role="status">Select a genre to inspect its pattern across the five charts.</div>
     </section>

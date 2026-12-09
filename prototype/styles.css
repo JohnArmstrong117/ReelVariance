@@ -233,6 +233,7 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .bar-axis.has-ticks span { position: absolute; top: 0; left: calc(var(--p) * 1%); transform: translateX(-50%); }
 .overview-svg-wrap { min-width: 0; overflow-x: auto; }
 .overview-svg { display: block; width: 100%; height: 164px; }
+#genre-trends .overview-svg { height: auto; min-width: 0; }
 .overview-svg.violin-svg { height: auto; }
 :is(.overview-svg, .landing-chart-svg) text { font: 13px Arial, sans-serif; fill: var(--muted); }
 .landing-chart-grid text { font-size: 11px; }
@@ -440,9 +441,12 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 }
 
 .landing-charts { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.35fr); gap: 10px; margin: 24px 0; }
+.overview-grid.overview-story { grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 24px 0; }
+.overview-story > .landing-charts { margin: 0; }
 .landing-blurb { padding: 18px 0; }
-.landing-blurb h3 { margin: 0 0 10px; }
-.landing-blurb p { margin: 0; }
+.landing-blurb h3 { font: 23px var(--serif); margin: 0 0 10px; }
+.landing-blurb p { font-size: 13px; line-height: 1.8; color: var(--muted); margin: 0; }
+.overview-story .landing-blurb p { font-size: 15px; }
 .landing-blurb p + h3 { margin-top: 18px; }
 .landing-charts > .chart-card { display: flex; flex-direction: column; }
 .landing-chart-svg { display: block; flex: 1; width: 100%; height: 100%; min-height: 164px; }
