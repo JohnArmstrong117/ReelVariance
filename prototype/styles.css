@@ -446,6 +446,7 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .landing-blurb { padding: 18px 0; }
 .landing-blurb h3 { font: 23px var(--serif); margin: 0 0 10px; }
 .landing-blurb p { font-size: 13px; line-height: 1.8; color: var(--muted); margin: 0; }
+.overview-story .landing-blurb p { font-size: 15px; }
 .landing-blurb p + h3 { margin-top: 18px; }
 .landing-charts > .chart-card { display: flex; flex-direction: column; }
 .landing-chart-svg { display: block; flex: 1; width: 100%; height: 100%; min-height: 164px; }
