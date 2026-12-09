@@ -18,7 +18,7 @@
   <header class="topbar"><a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true">r<span>v</span></span> REEL VARIANCE</a><span class="edition">A different lens on film.</span><span class="prototype-badge">PROTOTYPE 1.0</span></header>
   <main>
     <h1 class="page-heading"><span id="landing-welcome">Welcome to Reel Variance.</span><span id="interactive-heading" aria-hidden="true">How one film can be seen from many different <em>perspectives.</em></span></h1>
-    <div class="navigation-row"><nav class="view-tabs" aria-label="Main views"><button data-view="overview" aria-pressed="false">01 <span>Overview</span></button><button data-view="sentiment" aria-pressed="false">02 <span>Review sentiment</span></button><button data-view="controversy" aria-pressed="false">03 <span>Controversy and profits</span></button><button data-view="language" aria-pressed="false">04 <span>Language of reviews</span></button><button data-view="explore" aria-pressed="false">05 <span>Explore a film</span></button><button data-view="compare" aria-pressed="false">06 <span>Compare films</span><span id="compare-count" class="count">0</span></button></nav><button class="help-button active" data-view="about" aria-controls="about-view" aria-pressed="true"><span aria-hidden="true">ⓘ</span> What is Reel Variance?</button></div>
+    <div class="navigation-row"><nav class="view-tabs" aria-label="Main views"><button data-view="overview" aria-pressed="false">01 <span>Overview</span><span class="start-here">start here!</span></button><button data-view="sentiment" aria-pressed="false">02 <span>Review sentiment</span></button><button data-view="controversy" aria-pressed="false">03 <span>Controversy and profits</span></button><button data-view="language" aria-pressed="false">04 <span>Language of reviews</span></button><button data-view="explore" aria-pressed="false">05 <span>Explore a film</span></button><button data-view="compare" aria-pressed="false">06 <span>Compare films</span><span id="compare-count" class="count">0</span></button></nav><button class="help-button active" data-view="about" aria-controls="about-view" aria-pressed="true"><span aria-hidden="true">ⓘ</span> What is Reel Variance?</button></div>
     <section id="landing-intro" class="intro"><div><p class="eyebrow">THE AUDIENCE ISN’T ALWAYS IN AGREEMENT</p><h2>How one film can be seen from <br>many different <em>perspectives.</em></h2><p class="intro-copy">A single score tells you how much people liked a film. <br>Opinions may be more divided than it seems.</p></div><div class="hero-graphic" aria-hidden="true"><div class="hero-score">2.75<span>ONE AVERAGE. TWO STORIES.</span></div><div class="mini-dist consensus"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mini-dist divided"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="hero-labels"><span>Shared opinion</span><span>Divided audience</span></div></div></section>
     <section id="explore-view" hidden>
       <div class="film-workspace">
@@ -26,7 +26,7 @@
           <div class="section-heading"><div><h2>Choose a film</h2></div><button id="reset" class="text-button">Reset</button></div>
           <label for="search">SEARCH FILMS</label><input id="search" type="search" placeholder="Search by title…">
           <label for="genre">GENRE</label><select id="genre"><option value="all">All genres</option></select>
-          <details class="film-filters"><summary>More filters & sorting</summary><label for="minimum">MINIMUM RATINGS <output id="minimum-value">1,000</output></label><input id="minimum" type="range" min="1000" max="20000" step="500" value="1000"><p class="hint">Every film in this catalog already has at least 1,000 ratings. Raising the minimum drops the thinner samples.</p><label for="sort">SORT FILMS BY</label><select id="sort"><option value="variance">Highest Controversy Score</option><option value="mean">Highest average</option><option value="count">Most ratings</option></select></details>
+          <details class="film-filters" open><summary>More filters & sorting</summary><label for="minimum">MINIMUM RATINGS <output id="minimum-value">1,000</output></label><input id="minimum" type="range" min="1000" max="20000" step="500" value="1000"><p class="hint">Every film in this catalog already has at least 1,000 ratings. Raising the minimum drops the thinner samples.</p><label for="sort">SORT FILMS BY</label><select id="sort"><option value="variance">Highest Controversy Score</option><option value="mean">Highest average</option><option value="count">Most ratings</option></select></details>
           <div class="film-list-heading"><span id="result-count" role="status"></span><span>CONTROVERSY SCORE</span></div>
           <div id="film-list" class="film-list"></div>
         </aside>
@@ -35,81 +35,65 @@
     </section>
     <section id="overview-view" hidden>
       <div class="language-filters">
+        <button type="button" class="filter-toggle" aria-expanded="true" aria-label="Hide filters"><span class="filter-toggle-icon" aria-hidden="true"></span></button>
         <div class="language-filter-block">
           <div class="language-filter-label"><span>Genres</span><span class="language-filter-note">10 largest genres start selected</span></div>
           <div id="overview-genre-buttons" class="language-genre-buttons" role="group" aria-label="Filter overview by genre"></div>
         </div>
       </div>
       <div class="overview-toolbar"><label for="genre-minimum">Minimum ratings per film</label><select id="genre-minimum"><option value="1000" selected>1,000+</option><option value="2000">2,000+</option><option value="5000">5,000+</option></select><span id="genre-summary"></span><span class="toolbar-hint">Select a genre in any chart to highlight it across all five.</span><button id="genre-clear" class="text-button">Reset filters</button></div>
-      <div class="overview-grid overview-story">
-        <div class="landing-charts">
-          <section class="landing-blurb" aria-labelledby="overview-takeaway-1">
-            <h3 id="overview-takeaway-1">Where do audiences disagree most?</h3>
-            <p>Take a look at how different genres range in their controversy scores. The higher the Controversy Score, the more varied the ratings are. Horror, fantasy, sci-fi all seem to host some of the higher scores across the genre. <br><br>In the opposite direciton, we see some incredibly low values in Crime, Drama, and Thriller. Feel free to click one of the entries to view the genre's performance in the charts below.</p>
-          </section>
-          <figure class="chart-card">
-            <figcaption><div class="card-title"><span class="chart-number">01</span><h3>Controversy Score by genre</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Higher values mean more spread within films.</p></figcaption>
-            <div id="genre-variances"></div>
-          </figure>
-        </div>
-        <div class="landing-charts">
-          <section class="landing-blurb" aria-labelledby="overview-takeaway-2">
-            <h3 id="overview-takeaway-2">Does disagreement change over time?</h3>
-            <p>We believe it does. Each genre rises and declines for different years throughout the past couple decades. Interestingly, the trends roughly follow the same shape over time, with a noticeable height difference between Horror and other categories. <br><br>The graph implies a lull in controversy for movies. From 2004-2013, the data suggests a thinner divide between reviewer's opinions. Another significant point is the intense leap in controversy that Horror has in 1998.</p>
-          </section>
-          <figure class="chart-card">
-            <figcaption><div class="card-title"><span class="chart-number">02</span><h3>Controversy Score over time</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Ratings are grouped by when viewers submitted them. Each point shows the average Controversy Score across films in that period.</p></figcaption>
-            <div class="overview-toolbar"><label for="time-period">Time grouping</label><select id="time-period"><option value="1">Year</option><option value="5">5 years</option><option value="10">Decade</option></select></div>
-            <div id="genre-trends" class="overview-svg-wrap"></div>
-          </figure>
-        </div>
-        <div class="landing-charts">
-          <section class="landing-blurb" aria-labelledby="overview-takeaway-3">
-            <h3 id="overview-takeaway-3">What does disagreement look like?</h3>
-            <p>The violin plot shows where the breadth of reviews are placed for each genre. It seems that most reviews take roughly the same shape-- there is a larger portion of positive reviews compared to negative. The thinner bottoms, when compared to the comparable sizes at 3, 4, and 5 shows just how an "average" rating and above is commonplace. </p>
-          </section>
-          <figure class="chart-card">
-            <figcaption><div class="card-title"><span class="chart-number">03</span><h3>The shape of opinion</h3><span class="chart-unit">0.5–5 STARS</span></div><p class="card-caption">Star ratings increase from bottom to top. Wider sections show where more ratings cluster. The short horizontal bar marks the mean of all ratings pooled for that genre.</p></figcaption>
-            <div id="genre-violins" class="overview-svg-wrap"></div>
-          </figure>
-        </div>
-        <div class="landing-charts">
-          <section class="landing-blurb" aria-labelledby="overview-takeaway-4">
-            <h3 id="overview-takeaway-4">Which genres tend to be rated highest?</h3>
-            <p>While not as impressive as the visuals of the other graphs, the average ratings by genre existing in the same 0.50 star range can help us form a couple of conclusions. The importance of considering the "Controversy Score", most importantly. By translating the variance of review scores into it's own visual, we can understand more about each genre. Action and Sci-fi are incredibly comparable by their averages, but have a larger split in their Controversy Score. Sci-Fi's larger Controversy score therefor implies that it has received more critical backlash, and an equal amount of better reviews compared to Action's more middle-of-the-road scoring to lead to it's lower Controversy.</p>
-          </section>
-          <figure class="chart-card">
-            <figcaption><div class="card-title"><span class="chart-number">04</span><h3>Average rating by genre</h3><span class="chart-unit">STARS / 5</span></div><p class="card-caption">How much did people like these films?</p></figcaption>
-            <div id="genre-means"></div>
-          </figure>
-        </div>
-        <div class="landing-charts">
-          <section class="landing-blurb" aria-labelledby="overview-takeaway-5">
-            <h3 id="overview-takeaway-5">Which genres get warmer written reviews?</h3>
-            <p>On top of the Controversy metric, we also wanted to take the written reviews into consideration. Do we see similarities, or discrepencies between written sentiment and the numeric score that a review is given? Across the genres, especially when compared with the middling "average rating", there is a surprising difference in the different genres. Action, which has been a very averagely rated genre, with an average controversy score, scores with a significantly lower sentiment than the average across all films.</p>
-          </section>
-          <figure class="chart-card">
-            <figcaption><div class="card-title"><span class="chart-number">05</span><h3>Review sentiment by genre</h3><span class="chart-unit">SENTIMENT · −1 TO +1</span></div><p class="card-caption">DistilBERT scores IMDb review text from −1 (negative) to +1 (positive). Each film with at least 20 reviews contributes one average. The solid line marks the average for all qualifying films in the selected genres, with each film counted once.</p></figcaption>
-            <div id="genre-sentiment"></div>
-          </figure>
-        </div>
+      <div class="overview-intro"><h3>Controversy Scores Visualized:</h3><p class="chart-description">These visualizations present a more general view of controversy score throughout the film industry. We found some of the insights from them interesting, for instance, Horror is the most controversial genre on average, and controversy seems to trend similarly between genres over time! Click around to highlight specific genres.</p></div>
+      <div class="overview-grid">
+        <article class="chart-card"><div class="card-title"><span class="chart-number">01</span><h3>Controversy Score by genre</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Higher values mean more spread within films.</p><div id="genre-variances"></div></article>
+        <article class="chart-card"><div class="card-title"><span class="chart-number">02</span><h3>Controversy Score over time</h3><span class="chart-unit">SCORE · 0–5</span></div><p class="card-caption">Ratings are grouped by when viewers submitted them. Each point shows the average Controversy Score across films in that period.</p><div class="overview-toolbar"><label for="time-period">Time grouping</label><select id="time-period"><option value="1">Year</option><option value="5">5 years</option><option value="10">Decade</option></select></div><div id="genre-trends" class="overview-svg-wrap"></div></article>
+        <div class="overview-intro"><h3>Movie Ratings Visualized</h3><p class="chart-description">These visualisations present a general view of ratings across all the movies in our data! You can click through them as well to filter the rest of the page. One interesting observation is that Drama as a genre has the highest average rating!</p></div>
+        <article class="chart-card"><div class="card-title"><span class="chart-number">03</span><h3>The shape of opinion</h3><span class="chart-unit">0.5–5 STARS</span></div><p class="card-caption">Star ratings increase from bottom to top. Wider sections show where more ratings cluster. The short horizontal bar marks the mean of all ratings pooled for that genre.</p><div id="genre-violins" class="overview-svg-wrap"></div></article>
+        <article class="chart-card"><div class="card-title"><span class="chart-number">04</span><h3>Average rating by genre</h3><span class="chart-unit">STARS / 5</span></div><p class="card-caption">How much did people like these films?</p><div id="genre-means"></div></article>
+        <div class="overview-intro"><h3>Review Sentiment Visualized</h3><p class="chart-description">This chart provides a general view of the results from our Sentiment Analysis Model! Check out tab 02 for more details.</p></div>
+        <article class="chart-card chart-card-wide"><div class="card-title"><span class="chart-number">05</span><h3>Review sentiment by genre</h3><span class="chart-unit">SENTIMENT · −1 TO +1</span></div><p class="card-caption">How positive are the IMDb reviews? Each review is scored by a DistilBERT model on its full text, from −1 (negative) to +1 (positive). A film’s reviews are averaged first, then films are averaged within each genre. Only films with at least 20 IMDb reviews are included. The solid line is the average across all films in the selected genres (each film counted once), so genres to its right get warmer reviews than a typical film and genres to its left get harsher ones.</p><div id="genre-sentiment"></div></article>
       </div>
       <div id="genre-insight" class="overview-insight" role="status">Select a genre to inspect its pattern across the five charts.</div>
     </section>
     <section id="sentiment-view" hidden>
-      <div class="overview-heading"><div><h2>What do the reviews actually say?</h2></div><button id="sentiment-reset" class="text-button">Reset filters</button></div>
-      <p class="chart-description"><strong>Gap</strong> compares a review’s words with its star score: a positive gap means the words sound kinder than other reviews with the same score, and a negative gap means harsher.<br><strong>How it’s calculated.</strong> First we find how positive reviews usually sound at each score (a typical 7/10 review scores about +0.44). Each review’s gap is its own sentiment minus that typical value. A film’s gap is the average over its reviews, and a genre’s gap is the average over its films, with every film counting equally.</p>
-      <div class="language-filters">
+      <div class="sentiment-intro">
+        <div class="sentiment-lead">
+          <h2>What do the reviews actually say?</h2>
+          <p>Every IMDb review comes with a score out of 10 and a written explanation, and the two do not always agree. <strong>Review sentiment</strong> measures how positive the writing sounds, from −1 to +1. The <strong>Sentiment Gap</strong> is how far that sits from what the score predicts: above zero, the words read <span class="tone-kinder">kinder than the stars</span>. Below zero, they read <span class="tone-harsher">harsher</span>.</p>
+          <p class="sentiment-method"><strong>How it works.</strong> First we find how positive reviews usually sound at each score. A typical 7/10 review scores about +0.44. Each review’s gap is its own sentiment minus that typical value. A film’s gap is the average over its reviews, and a genre’s gap is the average over its films, with every film counting equally.</p>
+        </div>
+        <figure class="sentiment-explainer">
+          <p class="eyebrow">ONE SCORE. TWO REVIEWS.</p>
+          <svg viewBox="0 0 560 172" role="img" aria-label="Illustration of the Sentiment Gap. A typical 7 out of 10 review has sentiment +0.44. Review A, also 7 out of 10, has sentiment +0.80, a gap of +0.36, so it reads kinder than the stars. Review B, also 7 out of 10, has sentiment +0.04, a gap of −0.40, so it reads harsher than the stars.">
+            <text x="357" y="22" text-anchor="middle" class="explainer-strong">Typical 7/10 review · +0.44</text>
+            <line x1="357" x2="357" y1="30" y2="122" class="explainer-typical"/>
+            <rect x="357" y="46" width="79" height="16" rx="3" class="explainer-kinder"/>
+            <circle cx="436" cy="54" r="6" class="explainer-kinder"/>
+            <text x="347" y="58" text-anchor="end">Review A · 7/10 · warm words</text>
+            <text x="448" y="59" class="explainer-value explainer-kinder">+0.36</text>
+            <rect x="269" y="84" width="88" height="16" rx="3" class="explainer-harsher"/>
+            <circle cx="269" cy="92" r="6" class="explainer-harsher"/>
+            <text x="367" y="96">Review B · 7/10 · cool words</text>
+            <text x="257" y="97" text-anchor="end" class="explainer-value explainer-harsher">−0.40</text>
+            <line x1="40" x2="480" y1="122" y2="122" class="explainer-axis"/>
+            <line x1="40" x2="40" y1="117" y2="127" class="explainer-axis"/><line x1="260" x2="260" y1="117" y2="127" class="explainer-axis"/><line x1="480" x2="480" y1="117" y2="127" class="explainer-axis"/>
+            <text x="40" y="143" text-anchor="middle">−1</text><text x="260" y="143" text-anchor="middle">0</text><text x="480" y="143" text-anchor="middle">+1</text>
+            <text x="28" y="162">Negative writing</text><text x="492" y="162" text-anchor="end">Positive writing</text>
+          </svg>
+          <figcaption>Both reviews gave the film 7/10. The <strong>Sentiment Gap</strong> is how far each review’s writing sits from a typical 7/10 review: Review A reads <span class="tone-kinder">kinder than the stars</span>, Review B <span class="tone-harsher">harsher</span>.</figcaption>
+        </figure>
+      </div>
+      <div class="language-filters sentiment-filters">
+        <button type="button" class="filter-toggle" aria-expanded="true" aria-label="Hide filters"><span class="filter-toggle-icon" aria-hidden="true"></span></button>
         <div class="language-filter-block">
-          <div class="language-filter-label"><span>Genres</span><span class="language-filter-note">10 largest genres start selected</span></div>
+          <div class="language-filter-label"><span>Choose genres to compare</span><span class="language-filter-note">10 largest genres start selected</span></div>
           <div id="sentiment-genre-buttons" class="language-genre-buttons" role="group" aria-label="Filter review sentiment by genre"></div>
         </div>
+        <div class="overview-toolbar"><label for="sentiment-minimum">Minimum ratings per film</label><select id="sentiment-minimum"><option value="1000" selected>1,000+</option><option value="2000">2,000+</option><option value="5000">5,000+</option></select><span id="sentiment-summary"></span><span class="toolbar-hint">Select a genre in either chart to highlight it in both.</span><button id="sentiment-reset" class="text-button">Reset filters</button></div>
       </div>
-      <div class="overview-toolbar"><label for="sentiment-minimum">Minimum ratings per film</label><select id="sentiment-minimum"><option value="1000" selected>1,000+</option><option value="2000">2,000+</option><option value="5000">5,000+</option></select><span id="sentiment-summary"></span><span class="toolbar-hint">Select a genre in either chart to highlight it in both.</span></div>
       <div class="overview-grid sentiment-grid">
-        <article class="chart-card"><div class="card-title"><span class="chart-number">01</span><h3>Kinder or harsher than the stars?</h3><span class="chart-unit">SENTIMENT GAP</span></div><p class="card-caption">How far a genre’s review text sits from what its star scores predict. Each film’s gap is averaged over its reviews, then films are averaged within the genre. Films need at least 20 IMDb reviews.</p><div id="sentiment-gap-chart"></div></article>
-        <article class="chart-card"><div class="card-title"><span class="chart-number">02</span><h3>Review sentiment over time</h3><span class="chart-unit">SENTIMENT · −1 TO +1</span></div><p class="card-caption">Average sentiment of IMDb reviews by the year they were written. Each point pools every review from the genre’s films in that period; points with fewer than 300 reviews are hidden.</p><div class="overview-toolbar"><label for="sentiment-period">Time grouping</label><select id="sentiment-period"><option value="1">Year</option><option value="3">3 years</option><option value="5">5 years</option></select></div><div id="sentiment-trend-chart" class="overview-svg-wrap"></div></article>
-        <article class="chart-card chart-card-wide"><div class="card-title"><span class="chart-number">03</span><h3>Drill into one genre</h3><span class="chart-unit">FILMS · SENTIMENT GAP</span></div><p class="card-caption">Which films in a genre have reviews that read kindest or harshest compared with their star scores? Pick a genre here, or select one in the charts above, then narrow the films by release decade, review count, or title, or rank them by overall review sentiment instead.</p><div class="overview-toolbar drill-toolbar"><label for="sentiment-drill-genre">Genre</label><select id="sentiment-drill-genre"></select><label for="sentiment-drill-metric">Rank by</label><select id="sentiment-drill-metric"><option value="gap" selected>Gap vs stars</option><option value="sentiment">Review sentiment</option></select><label for="sentiment-drill-decade">Released</label><select id="sentiment-drill-decade"><option value="all">All decades</option></select><label for="sentiment-drill-reviews">IMDb reviews</label><select id="sentiment-drill-reviews"><option value="20" selected>20+</option><option value="50">50+</option><option value="100">100+</option><option value="300">300+</option></select><label for="sentiment-drill-limit">Show</label><select id="sentiment-drill-limit"><option value="8" selected>8 per list</option><option value="15">15 per list</option><option value="25">25 per list</option></select><label for="sentiment-drill-search" class="sr-only">Find a film</label><input id="sentiment-drill-search" type="search" placeholder="Find a film" autocomplete="off"><button id="sentiment-drill-reset" type="button" class="text-button">Reset</button><span id="sentiment-drill-summary"></span></div><div id="sentiment-drill" class="drill-columns"></div></article>
+        <article class="chart-card bars-fill"><div class="card-title"><span class="chart-number">01</span><h3>Kinder or harsher than the stars?</h3><span class="chart-unit">SENTIMENT GAP</span></div><p class="card-caption">Bars to the right of the centre line are genres whose reviews read <span class="tone-kinder">kinder</span> than their star scores predict. Bars to the left read <span class="tone-harsher">harsher</span>. Every film counts equally, and films need at least 20 IMDb reviews.</p><div id="sentiment-gap-chart"></div></article>
+        <article class="chart-card"><div class="card-title"><span class="chart-number">02</span><h3 id="sentiment-trend-title">Review sentiment over time</h3><span id="sentiment-trend-unit" class="chart-unit">SENTIMENT · −1 TO +1</span></div><p id="sentiment-trend-caption" class="card-caption">Each line follows one genre’s average review sentiment by the year the reviews were written. Higher means more positive writing. Points with fewer than 300 reviews are hidden.</p><div class="overview-toolbar"><label for="sentiment-trend-metric">Show</label><select id="sentiment-trend-metric"><option value="sentiment" selected>Review sentiment</option><option value="gap">Sentiment Gap</option></select><label for="sentiment-period">Time grouping</label><select id="sentiment-period"><option value="1">Year</option><option value="3">3 years</option><option value="5">5 years</option></select></div><div id="sentiment-trend-chart" class="overview-svg-wrap"></div></article>
+        <article class="chart-card chart-card-wide"><div class="card-title"><span class="chart-number">03</span><h3>Drill into <em>Genre</em></h3><span class="chart-unit">FILMS · SENTIMENT GAP</span></div><p class="card-caption">The films behind a genre’s gap, with the <span class="tone-kinder">kindest</span> reviews on the left and the <span class="tone-harsher">harshest</span> on the right. Pick a genre here or in the charts above, or choose All to pool every selected genre, then narrow by release decade, review count or title. Select a film’s title to open it in Explore a film.</p><div class="overview-toolbar drill-toolbar"><label for="sentiment-drill-genre">Genre</label><select id="sentiment-drill-genre"></select><label for="sentiment-drill-metric">Rank by</label><select id="sentiment-drill-metric"><option value="gap" selected>Sentiment Gap</option><option value="sentiment">Review sentiment</option></select><label for="sentiment-drill-decade">Released</label><select id="sentiment-drill-decade"><option value="all">All decades</option></select><label for="sentiment-drill-reviews">IMDb reviews</label><select id="sentiment-drill-reviews"><option value="20" selected>20+</option><option value="50">50+</option><option value="100">100+</option><option value="300">300+</option></select><label for="sentiment-drill-limit">Show</label><select id="sentiment-drill-limit"><option value="8" selected>8 per list</option><option value="15">15 per list</option><option value="25">25 per list</option></select><label for="sentiment-drill-search" class="sr-only">Find a film</label><input id="sentiment-drill-search" type="search" placeholder="Find a film" autocomplete="off"><button id="sentiment-drill-reset" type="button" class="text-button">Reset</button><span id="sentiment-drill-summary"></span></div><div id="sentiment-drill" class="drill-columns"></div></article>
       </div>
       <div id="sentiment-insight" class="overview-insight" role="status">Select a genre in either chart to see how its reviews compare with its star ratings and how that changed over time.</div>
     </section>
@@ -142,7 +126,9 @@
     </section>
     <section id="language-view" hidden>
       <div class="overview-heading"><div><h2>Explore the language of reviews!</h2></div><button id="language-reset" class="text-button">Reset filters</button></div>
+      <p class="chart-description"><strong>Tip:</strong> This page is designed to let you explore the most common words used in reviews based on your filters. To find interesting insights it is important to apply some filters!</p>
       <div class="language-filters">
+        <button type="button" class="filter-toggle" aria-expanded="true" aria-label="Hide filters"><span class="filter-toggle-icon" aria-hidden="true"></span></button>
         <div class="language-filter-block">
           <div class="language-filter-label"><span>Genres</span><span class="language-filter-note">Select one or more</span></div>
           <div id="language-genre-buttons" class="language-genre-buttons" role="group" aria-label="Filter by genre"></div>
@@ -176,7 +162,9 @@
     </section>
     <section id="controversy-view" hidden>
       <div class="overview-heading"><div><p class="eyebrow">CONTROVERSY AND PROFITS</p><h2 id="controversy-heading">How does Controversy influence Success</h2></div><button id="controversy-reset" class="text-button">Reset filters</button></div>
+      <p class="chart-description">While other tabs on ReelVariance are designed to let you explore where we find controversy in the film industry, this page is meant to let you explore the effects that controversy has on a films success.</p>
       <div class="language-filters controversy-filters">
+        <button type="button" class="filter-toggle" aria-expanded="true" aria-label="Hide filters"><span class="filter-toggle-icon" aria-hidden="true"></span></button>
         <div class="language-filter-block">
           <div class="language-filter-label"><span>Series</span><span class="language-filter-note">All starts on · add genres to compare</span></div>
           <div id="controversy-genre-buttons" class="language-genre-buttons" role="group" aria-label="Filter Controversy and Profits by genre"></div>

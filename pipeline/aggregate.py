@@ -230,7 +230,9 @@ def review_sentiment(review_iter_factory, imdb_to_movie: dict[str, int]) -> dict
       score), where the expectation is the mean sentiment of every linked
       review with the same score. Positive means the text reads kinder than the
       stars predict. None when no scored review has a valid IMDb score.
-    - years: [[review year, reviews, mean sentiment], ...] sorted by year.
+    - years: [[review year, reviews, mean sentiment, mean gap], ...] sorted by
+      year. The gap uses the same all-years expectation as the film's gap and
+      is None when no review that year has a valid IMDb score.
     """
     by_score: dict[float, list] = {}
     for review in review_iter_factory():
@@ -254,20 +256,27 @@ def review_sentiment(review_iter_factory, imdb_to_movie: dict[str, int]) -> dict
         film["sum"] += score
         film["n"] += 1
         stars = _imdb_rating(review.get("rating"))
-        if stars is not None:
-            film["gap"] += score - expected[stars]
+        gap = score - expected[stars] if stars is not None else None
+        if gap is not None:
+            film["gap"] += gap
             film["gap_n"] += 1
         year = review_year(review.get("review_date"))
         if year is not None:
-            cell = film["years"].setdefault(year, [0.0, 0])
+            cell = film["years"].setdefault(year, [0.0, 0, 0.0, 0])
             cell[0] += score
             cell[1] += 1
+            if gap is not None:
+                cell[2] += gap
+                cell[3] += 1
     return {
         mid: {
             "reviews": film["n"],
             "mean": round(film["sum"] / film["n"], 3),
             "gap": round(film["gap"] / film["gap_n"], 3) if film["gap_n"] else None,
-            "years": [[year, n, round(total / n, 3)] for year, (total, n) in sorted(film["years"].items())],
+            "years": [
+                [year, n, round(total / n, 3), round(gap / gap_n, 3) if gap_n else None]
+                for year, (total, n, gap, gap_n) in sorted(film["years"].items())
+            ],
         }
         for mid, film in films.items()
     }

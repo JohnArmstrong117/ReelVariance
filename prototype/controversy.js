@@ -223,7 +223,7 @@
     });
     const metricLegend = `<div class="genre-legend language-legend controversy-radar-legend">`
       + `<span><i style="background:${ALL_COLOR}"></i>Avg profit</span>`
-      + `<span><i class="controversy-legend-dashed" style="background:${BUDGET_COLOR}"></i>Avg budget</span>`
+      + `<span><i class="controversy-legend-dashed"></i>Avg budget</span>`
       + `${seriesList.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}`
       + `</div>`;
     return `<svg class="overview-svg controversy-svg controversy-radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="Average profit and budget in each genre">${rings}${spokes}${tickLabels}${shapes}</svg>${metricLegend}`;
