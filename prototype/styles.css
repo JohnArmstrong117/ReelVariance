@@ -88,6 +88,7 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .over-time-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .over-time-controls button { border: 1px solid var(--line); background: white; color: var(--muted); font-size: 10px; padding: 3px 9px; border-radius: 12px; }
 .over-time-controls button[aria-pressed="true"] { background: #c89518; border-color: #c89518; color: white; }
+.over-time-controls .over-time-note { font-size: 10px; color: var(--muted); margin-left: 4px; }
 #explore-view .histogram text.over-time-reference, .compare-card .histogram text.over-time-reference { font-size: 10px; fill: #203a32; font-weight: 700; }
 .compare-card .histogram svg { width: 100%; max-width: 510px; height: auto; display: block; }
 .compare-card .histogram text { font: 11px Arial, sans-serif; fill: var(--muted); }
@@ -200,6 +201,8 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 #controversy-view .overview-heading h2 { font-weight: 700; }
 #controversy-view > .chart-description,
 #language-view > .chart-description { margin: 8px 0 0; }
+/* Same body text as the Overview paragraphs, full width of the page. */
+#language-view > .language-intro { font-size: 15px; line-height: 1.8; color: var(--muted); margin: 8px 0 16px; }
 .overview-heading .eyebrow { margin: 0 0 4px; font-size: 8px; }
 .landing-blurb strong { color: var(--ink); font-weight: 700; }
 .overview-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 7px 10px; margin: 9px 0 10px; background: var(--mint); border-radius: 5px; font-size: 10px; }
@@ -243,6 +246,12 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .is-muted { opacity: .25; }
 .genre-mark:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .overview-grid .chart-card-wide { grid-column: 1 / -1; }
+/* Overview chart 05: vertical sentiment columns */
+.overview-svg.sentiment-columns { height: auto; }
+.sentiment-columns .column-baseline { stroke: #b9c2b4; }
+.sentiment-columns .column-reference { stroke: #203a32; stroke-width: 2; }
+.sentiment-columns text.column-reference-label { font-size: 11px; font-weight: 700; fill: #203a32; paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round; }
+.sentiment-columns text.column-value { font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round; }
 /* Review sentiment tab */
 .sentiment-grid .bar-guides i.zero { border-left: 1.5px solid rgba(32, 58, 50, .7); }
 .sentiment-grid .diverging-track { position: relative; }
@@ -541,3 +550,33 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .drill-row.is-harsher strong { color: #b55f3e; }
 #sentiment-view .drill-list h4 .tone-kinder, #sentiment-view .drill-list h4 .tone-harsher { font-weight: 400; }
 #sentiment-view .chart-card h3 em { color: var(--green); }
+/* Overview: same filter panel, text sizes and orange/green emphasis as the Review sentiment page */
+.overview-filters { gap: 12px; margin: 0 0 12px; }
+#overview-view .overview-filters .overview-toolbar { margin: 0; padding: 10px 0 0; background: none; border-top: 1px solid #d3dccd; border-radius: 0; }
+.overview-filters #genre-summary { color: var(--muted); }
+.overview-filters .toolbar-hint + .text-button { margin-left: 8px; }
+#overview-view .text-button { font-size: 13px; }
+#overview-view .language-filter-label { font-size: 12px; }
+#overview-view .language-filter-note { font-size: 13px; }
+#overview-view .language-genre-chip { font-size: 14px; padding: 8px 13px; }
+#overview-view .overview-toolbar, #overview-view .overview-toolbar select { font-size: 13px; }
+#overview-view .overview-toolbar { padding: 9px 12px; gap: 10px; }
+#overview-view .chart-card { padding: 16px 18px; }
+#overview-view .chart-card h3 { font-size: 23px; }
+#overview-view .chart-number { font-size: 11px; }
+#overview-view .chart-unit { font-size: 10px; }
+#overview-view .card-caption { font-size: 13px; line-height: 1.6; margin: 8px 0 10px; }
+#overview-view .genre-bar { grid-template-columns: 96px 1fr 46px; }
+#overview-view .genre-bar > span:first-child { font-size: 14px; }
+#overview-view .genre-bar small { font-size: 10px; }
+#overview-view .genre-bar strong { font-size: 17px; }
+#overview-view .bar-guides { left: 111px; right: 61px; }
+#overview-view .bar-axis { margin: 4px 61px 0 111px; font-size: 12px; }
+#overview-view .genre-legend { gap: 5px 14px; margin-top: 4px; }
+#overview-view .genre-legend button { font-size: 13px; }
+#overview-view .genre-legend i { width: 9px; height: 9px; }
+#overview-view .overview-insight { font-size: 13px; padding: 10px 12px; }
+#overview-view .landing-blurb h3 { font-size: 25px; }
+#overview-view .landing-blurb h3 em { color: var(--green); }
+#overview-view .landing-blurb h3 em.tone-divided { color: #b55f3e; }
+@media(max-width:700px) { #overview-view .chart-card { padding: 12px; } #overview-view .chart-card h3 { font-size: 20px; } #overview-view .genre-bar small { display: none; } }

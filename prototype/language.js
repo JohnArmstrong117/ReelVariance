@@ -171,6 +171,10 @@
       button.classList.toggle('is-selected', on);
       button.setAttribute('aria-pressed', String(on));
     });
+    // No genre selected means every genre, so "All" is pressed exactly then.
+    const all = $('language-genre-buttons').querySelector('[data-all-genres]');
+    all.classList.toggle('is-selected', selectedGenres.size === 0);
+    all.setAttribute('aria-pressed', String(selectedGenres.size === 0));
   }
 
   function syncRatingUi() {
@@ -260,7 +264,7 @@
     syncRatingUi();
   }
 
-  $('language-genre-buttons').innerHTML = genres.map(genre => {
+  $('language-genre-buttons').innerHTML = `<button type="button" class="language-genre-chip" data-all-genres aria-pressed="true">All</button>` + genres.map(genre => {
     return `<button type="button" class="language-genre-chip" data-genre="${esc(genre)}" aria-pressed="false">${esc(genre)}</button>`;
   }).join('');
   $('language-rating-ticks').innerHTML = [...ratingSteps.map(starText), 'ALL'].map((label, index) =>
@@ -268,6 +272,12 @@
   ).join('');
 
   $('language-genre-buttons').addEventListener('click', event => {
+    if (event.target.closest('[data-all-genres]')) {
+      selectedGenres = new Set();   // back to every genre
+      selectedWord = null;
+      render();
+      return;
+    }
     const button = event.target.closest('[data-genre]');
     if (!button) return;
     const genre = button.dataset.genre;

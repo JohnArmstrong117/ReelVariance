@@ -36,7 +36,7 @@
 
   const VIOLINS_PER_ROW = 5;
   function violins(rows) {
-    const w = 600, left = 37, right = 10, rowHeight = 150, plotTop = 12, plotHeight = 102;
+    const w = 720, left = 37, right = 10, rowHeight = 124, plotTop = 12, plotHeight = 82;   // wider viewBox = shorter on screen
     const rowCount = Math.max(1, Math.ceil(rows.length / VIOLINS_PER_ROW));
     const h = rowCount * rowHeight;
     const step = (w - left - right) / VIOLINS_PER_ROW;
@@ -94,6 +94,30 @@
   const SENTIMENT_MAX = Math.max(.2, Math.ceil(Math.max(0, ...allSentiment) * 5) / 5);
   const SENTIMENT_TICKS = Array.from({ length: Math.round(SENTIMENT_MAX / .2) + 1 }, (_, i) => Number((i * .2).toFixed(1)));
 
+  // Vertical columns, one per genre in alphabetical order, with the all-selected-films average as a horizontal line.
+  function sentimentColumns(rows, baseline) {
+    const w = 720, h = 280, left = 40, right = 12, top = 34, bottom = 64;   // wider viewBox = shorter on screen
+    const plotW = w - left - right, plotH = h - top - bottom;
+    const y = v => top + (1 - Math.max(0, Math.min(SENTIMENT_MAX, v)) / SENTIMENT_MAX) * plotH;
+    const slot = plotW / rows.length, colW = Math.min(slot * .62, 34);
+    const grid = SENTIMENT_TICKS.map(n => `<line x1="${left}" x2="${w - right}" y1="${y(n)}" y2="${y(n)}" class="grid-line"/><text x="${left - 8}" y="${y(n) + 4}" text-anchor="end">${n === 0 ? '0' : n.toFixed(1)}</text>`).join('');
+    const columns = rows.map((row, i) => {
+      const cx = left + (i + .5) * slot, top0 = y(row.sentiment), chosen = selectedGenre === row.genre;
+      const diff = baseline === null ? '' : ` · ${row.sentiment >= baseline ? '+' : '−'}${Math.abs(row.sentiment - baseline).toFixed(2)} vs all selected films`;
+      const labelY = h - bottom + 14;
+      return `<g class="genre-mark ${muted(row.genre) ? 'is-muted' : ''}" role="button" tabindex="0" data-genre="${esc(row.genre)}" aria-pressed="${chosen}" aria-label="${esc(row.genre)}, review sentiment ${fmt(row.sentiment)}, ${row.films} films; select to highlight"><title>${esc(row.genre)} · ${row.films} films · review sentiment ${fmt(row.sentiment)}${diff}</title>`
+        + `<rect x="${(cx - slot / 2).toFixed(1)}" y="${top}" width="${slot.toFixed(1)}" height="${plotH + bottom}" fill="transparent"/>`
+        + `<rect x="${(cx - colW / 2).toFixed(1)}" y="${top0.toFixed(1)}" width="${colW.toFixed(1)}" height="${(y(0) - top0).toFixed(1)}" rx="3" fill="${color(row.genre)}" ${chosen ? 'stroke="#203a32" stroke-width="2"' : ''}/>`
+        + `<text x="${cx.toFixed(1)}" y="${(top0 - 6).toFixed(1)}" text-anchor="middle" class="column-value">${fmt(row.sentiment)}</text>`
+        + `<text x="${cx.toFixed(1)}" y="${labelY}" text-anchor="end" transform="rotate(-35 ${cx.toFixed(1)} ${labelY})">${esc(row.genre)}</text></g>`;
+    }).join('');
+    // The line sits behind the columns.
+    const referenceLine = baseline === null ? '' : `<line x1="${left}" x2="${w - right}" y1="${y(baseline)}" y2="${y(baseline)}" class="column-reference"/>`;
+    // Key in the top margin rather than on the line, so it never sits on a column.
+    const referenceLabel = baseline === null ? '' : `<line x1="${w - right - 168}" x2="${w - right - 146}" y1="12" y2="12" class="column-reference"/><text x="${w - right}" y="16" text-anchor="end" class="column-reference-label">All selected films ${fmt(baseline)}</text>`;
+    return `<svg class="overview-svg sentiment-columns" viewBox="0 0 ${w} ${h}" role="group" aria-label="Average IMDb review sentiment by genre, in alphabetical order${baseline === null ? '' : `, with the all-selected-films average of ${fmt(baseline)}`}">${grid}<line x1="${left}" x2="${w - right}" y1="${y(0)}" y2="${y(0)}" class="column-baseline"/>${referenceLine}${columns}${referenceLabel}</svg>`;
+  }
+
   function sentimentNote(row, baseline) {
     if (!row || baseline === null) return '';
     const diff = row.sentiment - baseline;
@@ -106,6 +130,10 @@
       button.classList.toggle('is-selected', on);
       button.setAttribute('aria-pressed', String(on));
     });
+    const all = $('overview-genre-buttons').querySelector('[data-all-genres]');
+    const allOn = genres.every(genre => selectedGenres.has(genre));
+    all.classList.toggle('is-selected', allOn);
+    all.setAttribute('aria-pressed', String(allOn));
   }
 
   function bindHighlight(root) {
@@ -151,11 +179,9 @@
     const scoredFilms = eligible.filter(m => m.sentiment && m.sentiment.reviews >= SENTIMENT_MIN_REVIEWS && m.genres.some(genre => selectedGenres.has(genre)));
     const allFilmsSentiment = scoredFilms.length ? scoredFilms.reduce((sum, m) => sum + m.sentiment.mean, 0) / scoredFilms.length : null;
     const sentimentRows = genreSentiment(eligible, { minReviews: SENTIMENT_MIN_REVIEWS })
-      .filter(row => selectedGenres.has(row.genre))
-      .sort((a, b) => b.sentiment - a.sentiment || a.genre.localeCompare(b.genre));
+      .filter(row => selectedGenres.has(row.genre));   // alphabetical, like the other Overview charts
     $('genre-sentiment').innerHTML = sentimentRows.length
-      ? bars(sentimentRows, 'sentiment', { max: SENTIMENT_MAX, ticks: SENTIMENT_TICKS, guides: true,
-        reference: allFilmsSentiment === null ? null : { value: allFilmsSentiment, label: `All selected films ${fmt(allFilmsSentiment)}` } })
+      ? sentimentColumns(sentimentRows, allFilmsSentiment)
       : '<p class="empty">No films with IMDb reviews in the selected genres.</p>';
     const row = rows.find(r => r.genre === selectedGenre);
     $('genre-insight').textContent = row
@@ -164,10 +190,16 @@
     CHART_ROOTS.forEach(id => bindHighlight($(id)));
   }
 
-  $('overview-genre-buttons').innerHTML = genres.map(genre =>
+  // "All" selects every genre; pressing it again returns to the default ten largest genres.
+  $('overview-genre-buttons').innerHTML = `<button type="button" class="language-genre-chip genre-chip-all" data-all-genres aria-pressed="false">All</button>` + genres.map(genre =>
     `<button type="button" class="language-genre-chip" data-genre="${esc(genre)}" aria-pressed="false">${esc(genre)}</button>`
   ).join('');
   $('overview-genre-buttons').addEventListener('click', event => {
+    if (event.target.closest('[data-all-genres]')) {
+      selectedGenres = genres.every(genre => selectedGenres.has(genre)) ? new Set(defaultGenres) : new Set(genres);
+      render();
+      return;
+    }
     const button = event.target.closest('[data-genre]');
     if (!button) return;
     const genre = button.dataset.genre;

@@ -33,6 +33,16 @@
   // With a star value selected in the histogram, bars show that star's share (or count) of each year's ratings.
   const THIN_YEAR = 20;   // years with fewer ratings than this are faded when showing shares
   const starName = index => `${(index + 1) / 2}-star`;
+  // MovieLens only allowed half-star ratings (0.5, 1.5 … 4.5) from this year on. Bins 0, 2, 4, 6, 8 are half stars.
+  const isHalfStar = index => index !== null && index % 2 === 0;
+  const HALF_STAR_YEAR = Math.min(...movies.flatMap(m => (m.timeline || []).filter(row => row.bins.some((n, i) => i % 2 === 0 && n)).map(row => row.year)), 9999);
+  // Share of a film's ratings at one star value, counting only years when that value could be given.
+  function overallShare(movie, star) {
+    if (!isHalfStar(star)) return movie.count ? movie.bins[star] / movie.count * 100 : 0;
+    const rows = (movie.timeline || []).filter(row => row.year >= HALF_STAR_YEAR);
+    const total = rows.reduce((sum, row) => sum + row.bins.reduce((a, b) => a + b, 0), 0);
+    return total ? rows.reduce((sum, row) => sum + row.bins[star], 0) / total * 100 : 0;
+  }
   function niceStep(raw) {
     if (!(raw > 0)) return 1;
     const power = 10 ** Math.floor(Math.log10(raw));
@@ -41,7 +51,8 @@
   function overTimeControls() {
     if (state.star === null) return '<p class="chart-hint">All MovieLens ratings per year. Select a star value on the left to follow it over time.</p>';
     const mode = (value, label) => `<button type="button" data-over-time-mode="${value}" aria-pressed="${state.overTimeMode === value}">${label}</button>`;
-    return `<div class="chart-hint over-time-controls" role="group" aria-label="${starName(state.star)} ratings over time display">${mode('share', 'Share of each year')}${mode('count', 'Number of ratings')}<button type="button" data-clear-star>Show all ratings</button></div>`;
+    const note = isHalfStar(state.star) ? `<span class="over-time-note">Half-star ratings start in ${HALF_STAR_YEAR}</span>` : '';
+    return `<div class="chart-hint over-time-controls" role="group" aria-label="${starName(state.star)} ratings over time display">${mode('share', 'Share of each year')}${mode('count', 'Number of ratings')}<button type="button" data-clear-star>Show all ratings</button>${note}</div>`;
   }
   function overTimePoints(movie, first, last) {
     const byYear = new Map((movie.timeline || []).map(row => [row.year, row.bins]));
@@ -57,11 +68,13 @@
   function overTimeScale(list) {
     const timed = list.filter(movie => movie.timeline?.length);
     if (!timed.length) return null;
-    const first = Math.min(...timed.map(m => m.timeline[0].year)), last = Math.max(...timed.map(m => m.timeline[m.timeline.length - 1].year));
+    const last = Math.max(...timed.map(m => m.timeline[m.timeline.length - 1].year));
+    // Half-star values could not be given before HALF_STAR_YEAR, so those years are left off the chart.
+    const first = Math.min(last, Math.max(isHalfStar(state.star) ? HALF_STAR_YEAR : 0, Math.min(...timed.map(m => m.timeline[0].year))));
     const share = state.star !== null && state.overTimeMode === 'share';
     const maxValue = Math.max(...timed.flatMap(movie => [
       ...overTimePoints(movie, first, last).map(p => p.value),
-      share ? movie.bins[state.star] / movie.count * 100 : 0
+      share ? overallShare(movie, state.star) : 0
     ]));
     const step = share ? niceStep(Math.max(maxValue, 1) / 4) : Math.max(1, niceStep(maxValue / 4));
     return { first, last, step };
@@ -72,7 +85,7 @@
     const star = state.star;
     const share = star !== null && state.overTimeMode === 'share';
     const points = overTimePoints(movie, first, last);
-    const overall = share ? movie.bins[star] / movie.count * 100 : null;
+    const overall = share ? overallShare(movie, star) : null;
     const left = 47, bottom = 232, plotHeight = 208, plotWidth = 280, top = step * 4;
     const y = value => bottom - Math.min(value, top) / top * plotHeight;
     const label = value => share ? `${Number.isInteger(value) ? value : value.toFixed(1)}%` : number(value);
@@ -89,7 +102,10 @@
         : `${p.year} · ${number(p.count)} ${starName(star)} of ${number(p.total)} ratings (${(p.count / p.total * 100).toFixed(1)}%)${thin ? ' · few ratings that year' : ''}`;
       return `<rect x="${x - width / 2}" y="${y(p.value)}" width="${width}" height="${bottom - y(p.value)}" rx="2" fill="#c89518" ${thin ? 'fill-opacity=".35"' : ''} tabindex="0" role="img" aria-label="${escape(movie.title)}, ${title}"><title>${title}</title></rect>${yearLabel}`;
     }).join('');
-    const reference = overall === null ? '' : `<line x1="${left}" x2="${left + plotWidth}" y1="${y(overall)}" y2="${y(overall)}" stroke="#203a32" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${left + plotWidth}" y="${y(overall) - 5}" text-anchor="end" class="over-time-reference">All years ${overall.toFixed(1)}%</text>`;
+    // Dashed line across the plot, labelled by a key above it so the text never sits on the bars.
+    const referenceName = isHalfStar(star) ? `Since ${HALF_STAR_YEAR}` : 'All years';
+    const reference = overall === null ? '' : `<line x1="${left}" x2="${left + plotWidth}" y1="${y(overall)}" y2="${y(overall)}" stroke="#203a32" stroke-width="1.5" stroke-dasharray="5 4"/>`
+      + `<line x1="${left + plotWidth - 118}" x2="${left + plotWidth - 100}" y1="11" y2="11" stroke="#203a32" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${left + plotWidth}" y="15" text-anchor="end" class="over-time-reference">${referenceName} ${overall.toFixed(1)}%</text>`;
     const axisTitle = star === null ? 'Ratings per year' : share ? `${starName(star)} share of each year` : `${starName(star)} ratings per year`;
     return `<div class="histogram"><svg viewBox="0 0 380 257" role="group" aria-label="${escape(movie.title)}: ${axisTitle}, by MovieLens rating submission year"><text x="8" y="15">${axisTitle}</text>${ticks}${bars}${reference}</svg></div>`;
   }
