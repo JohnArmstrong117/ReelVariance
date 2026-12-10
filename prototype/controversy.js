@@ -5,9 +5,18 @@
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const genres = [...new Set(movies.flatMap(m => m.genres))].sort();
   const ALL_COLOR = '#28664e';
-  let showAll = true;
-  let selectedGenres = new Set();
+  // Same starting set as Overview: the 10 genres that contain the most films.
+  function topGenres(items, count = 10) {
+    const counts = new Map();
+    items.forEach(movie => movie.genres.forEach(genre => counts.set(genre, (counts.get(genre) || 0) + 1)));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, count).map(([genre]) => genre);
+  }
+  const defaultGenres = topGenres(movies);
+  let showAll = false;
+  let selectedGenres = new Set(defaultGenres);
   let showTrends = true;
+  let scatterMinimum = 0;
+  let ratingChartHeight = 210;
 
   function money(n) {
     if (n == null || !Number.isFinite(n)) return '—';
@@ -66,7 +75,7 @@
     const w = 560, h = 210, left = 54, right = 24, top = 14, bottom = 34;
     const selected = seriesList.filter(s => s.key !== 'all').map(s => s.key);
     const allOn = seriesList.some(s => s.key === 'all');
-    const points = movies.filter(m => Number.isFinite(m.budget) && Number.isFinite(m.variance));
+    const points = movies.filter(m => Number.isFinite(m.budget) && Number.isFinite(m.variance) && m.count >= scatterMinimum);
     if (!points.length) return '<p class="empty">No films with both a budget and revenue match these filters.</p>';
     const score = m => controversyScore(m.variance);
     const xs = points.map(m => m.budget), ys = points.map(score);
@@ -129,7 +138,7 @@
   }
 
   function ratingBars(seriesList) {
-    const w = 560, h = 210, left = 54, right = 14, top = 14, bottom = 34;
+    const w = 560, h = ratingChartHeight, left = 54, right = 14, top = 14, bottom = 34;
     const packed = seriesList.map(s => ({ ...s, rows: profitByRating(movies, { genre: s.genre }) }));
     const ratings = [...new Set(packed.flatMap(s => s.rows.map(r => r.rating)))].sort((a, b) => a - b);
     if (!ratings.length) return '<p class="empty">No films with both a budget and revenue match these filters.</p>';
@@ -250,10 +259,11 @@
   }
 
   $('controversy-genre-buttons').innerHTML = [
-    `<button type="button" class="language-genre-chip is-selected" data-genre="all" aria-pressed="true" style="--genre-color:${ALL_COLOR}"><i style="background:${ALL_COLOR}"></i>All</button>`,
+    `<button type="button" class="language-genre-chip" data-genre="all" aria-pressed="false" style="--genre-color:${ALL_COLOR}"><i style="background:${ALL_COLOR}"></i>All</button>`,
     ...genres.map(genre => {
       const color = genreColor(genre);
-      return `<button type="button" class="language-genre-chip" data-genre="${esc(genre)}" aria-pressed="false" style="--genre-color:${color}"><i style="background:${color}"></i>${esc(genre)}</button>`;
+      const on = defaultGenres.includes(genre);
+      return `<button type="button" class="language-genre-chip${on ? ' is-selected' : ''}" data-genre="${esc(genre)}" aria-pressed="${on}" style="--genre-color:${color}"><i style="background:${color}"></i>${esc(genre)}</button>`;
     })
   ].join('');
 
@@ -279,11 +289,38 @@
     render();
   });
 
-  $('controversy-reset').addEventListener('click', () => {
-    showAll = true;
-    selectedGenres = new Set();
+  $('controversy-scatter-minimum').addEventListener('change', event => {
+    scatterMinimum = Number(event.target.value);
     render();
   });
 
+  $('controversy-reset').addEventListener('click', () => {
+    showAll = false;
+    selectedGenres = new Set(defaultGenres);
+    scatterMinimum = 0;
+    $('controversy-scatter-minimum').value = '0';
+    render();
+  });
+
+  // The card is stretched to the radar beside it. Match the plot to the height
+  // the layout already gave this chart, without letting the drawing make the card taller.
+  function fitRatingChart() {
+    const wrap = $('controversy-rating-bars');
+    const svg = wrap.querySelector('svg');
+    if (!svg || !svg.clientWidth || !svg.clientHeight) return;
+    const height = svg.clientHeight;
+    const next = Math.max(210, Math.round(560 * height / svg.clientWidth));
+    if (Math.abs(next - ratingChartHeight) < 4) return;
+    ratingChartHeight = next;
+    wrap.innerHTML = ratingBars(activeSeries());
+    const fitted = wrap.querySelector('svg');
+    if (fitted) fitted.style.height = `${height}px`;
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => fitRatingChart()).observe($('controversy-rating-bars'));
+  }
+
   render();
+  requestAnimationFrame(fitRatingChart);
 })();

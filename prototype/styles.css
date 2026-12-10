@@ -393,6 +393,9 @@ footer span:nth-child(2) { text-align: center; line-height: 1.8; }
 .controversy-filters { margin-top: 10px; }
 .controversy-grid { margin-top: 10px; }
 .controversy-svg { height: 210px; }
+.controversy-grid > .chart-card:has(#controversy-rating-bars) { display: flex; flex-direction: column; }
+#controversy-rating-bars { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+#controversy-rating-bars .controversy-svg { flex: 1 1 auto; width: 100%; height: auto; min-height: 210px; }
 .controversy-radar { height: 300px; margin: 0 auto; }
 .controversy-radar-ring { fill: none; stroke: #e4e9e0; stroke-width: 1; }
 .controversy-radar-spoke { stroke: #e4e9e0; stroke-width: 1; }
